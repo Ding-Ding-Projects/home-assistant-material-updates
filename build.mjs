@@ -723,7 +723,7 @@ var h=document.getElementById('home');var p=location.pathname.split('/').filter(
 var base=(location.hostname.slice(-9)==='github.io'&&p.length)?'/'+p[0]+'/':'/';
 h.setAttribute('href',base);
 var newest=Number(document.body.getAttribute('data-newest'))||0;
-var m=location.pathname.match(/\/releases\/(\d+)\/?/);
+var m=location.pathname.match(/[/]releases[/]([0-9]+)[/]?/);
 if(m){
   var b=Number(m[1]);
   var soon=document.getElementById('soon');soon.hidden=false;
