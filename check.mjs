@@ -74,6 +74,26 @@ for (const build of contents.keys()) {
   }
 }
 
+// ---------- Version designs ----------
+// designs/<build>.css restyles one version page. It may not load anything from elsewhere,
+// and a version with a design names it in its content file.
+{
+  const dir = join(ROOT, 'designs');
+  if (existsSync(dir)) {
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.css'))) {
+      const where = `designs/${f}`;
+      const build = Number(f.slice(0, -4));
+      const t = readFileSync(join(dir, f), 'utf8');
+      if (!byBuild.has(build)) add(where, 'no version with this build in data/changes.json');
+      if (/@import|url\(\s*['"]?(https?:|\/\/)/i.test(t)) add(where, 'must not load anything from elsewhere');
+      if (!/prefers-color-scheme:\s*dark/.test(t) || !/data-theme="dark"/.test(t)) add(where, 'must give colours for the dark theme (system and chosen)');
+      if (/animation/.test(t) && !/prefers-reduced-motion/.test(t)) add(where, 'an animation needs a prefers-reduced-motion path');
+      const c = contents.get(build);
+      if (!c || !c.design || typeof c.design.name !== 'string' || !c.design.name.trim()) add(where, `content/${build}.json must name the design in "design": {"name", "name_yue"}`);
+    }
+  }
+}
+
 // ---------- Demo pages ----------
 const demoFiles = walk(join(ROOT, 'demos')).filter((f) => f.endsWith('.html'));
 const FORBIDDEN = [/http:\/\//i, /https:\/\//i, /fetch\s*\(/, /XMLHttpRequest/, /localStorage/, /import\s*\(/];

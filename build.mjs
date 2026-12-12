@@ -47,6 +47,10 @@ const releases = data.releases.filter((r) => r && r.tag !== undefined).map((r) =
     demoCount: highlights.reduce((s, h) => s + (h.demoPath ? 1 : 0) + h.extraDemos.length, 0),
     feat: content ? (highlights.length ? 'y' : 'n') : 'u',
     day: dayOf(r.date),
+    // A version may have its own page design: designs/<build>.css, named by "design" in its content.
+    design: fileExists(join(ROOT, 'designs', `${r.build}.css`))
+      ? { css: `designs/${r.build}.css`, name: str(content && content.design && content.design.name), name_yue: str(content && content.design && content.design.name_yue) }
+      : null,
   };
 });
 // newest first
@@ -99,7 +103,7 @@ function findField(id, placeholder, yue, extra = '') {
   return `<div class="find" role="search"><span class="find-ic">${ICON.search}</span><label class="sr-only" for="${id}" data-yue="${esc(yue)}">${esc(placeholder)}</label><input id="${id}" type="search" placeholder="${esc(placeholder)}" data-yue-ph="${esc(yue)}" autocomplete="off"${extra}><button type="button" class="pill-icon regex-btn" data-regex="${id}" aria-label="Pattern builder for this search" data-yue-aria="呢個搜尋嘅樣式建構器">${ICON.regex}</button></div>`;
 }
 
-function layout({ title, description, root, page, main, search = true, path = '' }) {
+function layout({ title, description, root, page, main, search = true, path = '', extraHead = '' }) {
   const searchForm = search
     ? `<form class="head-search" action="${root}index.html" method="get">${findField('head-q', 'Search all versions', '搜尋所有版本').replace('<input id="head-q"', '<input name="q" id="head-q"')}</form>`
     : '';
@@ -126,7 +130,7 @@ function layout({ title, description, root, page, main, search = true, path = ''
 <link rel="icon" href="${root}assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${root}assets/demo.css">
 <link rel="stylesheet" href="${root}assets/site.css">
-<link rel="stylesheet" href="${root}assets/extras.css">
+<link rel="stylesheet" href="${root}assets/extras.css">${extraHead}
 <noscript><style>@media (max-width:719px){.hh{display:flex!important}.menu-btn{display:none!important}}</style></noscript>
 <script>${PREPAINT}</script>
 </head>
@@ -429,6 +433,7 @@ ${newerR ? `<a class="card small-r navcard tonal" href="../${newerR.build}/"><sp
 
   const main = `
 <section class="hero" aria-labelledby="rp-h">
+${r.design ? '<div class="hero-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' : ''}
 <div class="row tight">${isNewest ? '<span class="badge hero-badge strong" data-yue="最新版本">Newest version</span>' : ''}<span class="badge hero-badge" data-yue="已發佈">Published release</span></div>
 <h1 id="rp-h" class="bigbuild">Build ${r.build}</h1>
 <p class="hero-line">Home Assistant Material <span class="mono">${esc(r.core)}</span>, ${esc(fmtLong(r.date))}</p>
@@ -449,12 +454,14 @@ ${demo}
 ${all}
 ${update}
 ${nav}
+${r.design && r.design.name ? `<p class="small muted design-credit"><span data-yue="呢頁嘅設計：">This page's design:</span> <span${r.design.name_yue ? ` data-yue="${esc(r.design.name_yue)}"` : ''}>${esc(r.design.name)}</span>. <span data-yue="每個版本都有自己嘅設計。">Every version has a design of its own.</span></p>` : ''}
 <p class="small muted">${r.tag ? `Release tag <span class="mono">${esc(r.tag)}</span> in ${esc(REPOSITORY)}.` : `Not tagged in ${esc(REPOSITORY)} yet.`}${byBuild.has(prev) ? ` <a href="../../compare/index.html?from=${prev}&amp;to=${r.build}" data-yue="與第 ${prev} 版比較">Compare with build ${prev}</a>.` : ''}</p>`;
   return layout({
     title: `Build ${r.build}${r.headline ? ': ' + r.headline : ''} - Home Assistant Material updates`,
     description: r.summary || `${sinceLine} Home Assistant Material ${r.core}.`,
     root: '../../', page: 'release', main, path: `releases/${r.build}/`,
-  }).replace('<body ', `<body data-build="${r.build}" `);
+    extraHead: r.design ? `\n<link rel="stylesheet" href="../../${r.design.css}">` : '',
+  }).replace('<body ', `<body data-build="${r.build}"${r.design ? ` data-design="${r.build}"` : ''} `);
 }
 
 // ---------- Compare page ----------
@@ -764,6 +771,7 @@ function paletteItems() {
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 cpSync(join(ROOT, 'assets'), join(OUT, 'assets'), { recursive: true });
+if (existsSync(join(ROOT, 'designs'))) cpSync(join(ROOT, 'designs'), join(OUT, 'designs'), { recursive: true });
 if (existsSync(join(ROOT, 'demos'))) cpSync(join(ROOT, 'demos'), join(OUT, 'demos'), { recursive: true });
 mkdirSync(join(OUT, 'data'), { recursive: true });
 cpSync(join(ROOT, 'data', 'changes.json'), join(OUT, 'data', 'changes.json'));

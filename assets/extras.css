@@ -265,3 +265,10 @@ html.calm .cb-panel, html.m-rm .cb-panel, html.m-off-dialog .cb-panel { animatio
   .filters .filter-row > .row { grid-column: 1 / -1; }
 }
 @media (max-width: 359px) { .filters .filter-row, .chg-tools { grid-template-columns: minmax(0, 1fr); } }
+
+/* Per-version page designs (designs/<build>.css). The decoration layer is empty unless a
+   version's own design draws it, and it never takes clicks. */
+.hero-art { display: none; }
+body[data-design] .hero { position: relative; overflow: hidden; isolation: isolate; }
+body[data-design] .hero-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.design-credit { margin-top: 8px; }

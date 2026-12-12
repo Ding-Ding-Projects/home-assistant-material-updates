@@ -89,3 +89,33 @@ data. It is shown inside a frame on the version's page and can be opened alone.
 - No errors in the browser console. Plain JavaScript, no libraries, wrapped in one
   `<script>` at the end of the body.
 - Text in English only, same wording rules as above.
+
+## `designs/<build>.css`: a design of its own for each version
+
+From build 548 on, every version page has its own look. The page structure stays the same
+(the generator writes it), and `designs/<build>.css` restyles it. The file is linked only on
+that version's page, after the site's own stylesheets, and the page's `<body>` carries
+`data-design="<build>"`. Name the design in the content file:
+
+```json
+"design": { "name": "Night tram", "name_yue": "夜電車" }
+```
+
+The page then says "This page's design: Night tram" at the end.
+
+Rules:
+
+- Scope every rule under `body[data-design="<build>"]` so nothing leaks to other pages.
+- Give colours for both themes in the same three places as `assets/demo.css`: the light
+  values, `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) ... }` and
+  `:root[data-theme="dark"] ...`. Text must keep at least 4.5:1 contrast on its background in both.
+- Change more than colours: the hero's layout and shape, the type (system font stacks only:
+  serif, monospace, rounded or condensed system faces), the highlight cards, the facts row and
+  the change list. Two versions must not look alike at a glance.
+- The hero has an empty decoration layer, `.hero-art` with four `<span>` children. Draw on it with
+  CSS only (gradients, borders, shapes). It never takes clicks and is hidden from screen readers.
+- No `@import`, no `url()` to anything outside the site, no web fonts, no images.
+- Any animation has a `@media (prefers-reduced-motion: reduce)` path and also stops under the
+  site's Reduce motion setting (`.calm` on the root element).
+- Keep `.hc` (More contrast) and `.big` (Larger targets) working: do not shrink targets below 48 px.
+- Works at 320 px wide with no sideways scroll, and at 1280 px.
