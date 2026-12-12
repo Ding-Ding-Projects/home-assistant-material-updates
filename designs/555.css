@@ -1,0 +1,131 @@
+/* Build 555: Harbour depth. Sea blues that darken as you scroll down, wave bands rolling across the
+   bottom of the hero, rising bubbles, and round, bubble-like shapes throughout. */
+body[data-design="555"] {
+  --surf: #eaf6fc; --sl0: #ffffff; --sl1: #f4fbfe; --sl2: #e3f2f9; --sl3: #d4ebf5; --sl4: #c3e2ef;
+  --on: #0b2639; --onv: #2f4f63; --out: #5d7a8c; --outv: #a9cbdc;
+  --p: #0a5d8c; --on-p: #ffffff; --pc: #cdeafa; --on-pc: #063f60; --sc: #d6f0ee; --on-sc: #134a47;
+  --h-top: #eaf6fc; --h-bottom: #bfe0f0;
+  --h-hero-a: #0d4f7a; --h-hero-b: #062a45; --h-hero-t: #eaf7ff;
+  --h-w1: #3f8fc0; --h-w2: #2273a6; --h-w3: #eaf6fc; --h-bub: rgba(234, 247, 255, .55);
+  --font: "Gill Sans", "Gill Sans Nova", "Seravek", "Segoe UI", system-ui, -apple-system, "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-design="555"] {
+    --surf: #0a2033; --sl0: #0f2a40; --sl1: #11304a; --sl2: #153752; --sl3: #1b4262; --sl4: #224d70;
+    --on: #e3f3fc; --onv: #a9c9dc; --out: #6f93a9; --outv: #2b5574;
+    --p: #7cc9f2; --on-p: #032b44; --pc: #0e4a70; --on-pc: #d3efff; --sc: #134e4b; --on-sc: #c9f2ee;
+    --h-top: #0a2033; --h-bottom: #03101b;
+    --h-hero-a: #0f4a73; --h-hero-b: #04192b; --h-hero-t: #eaf7ff;
+    --h-w1: #1a5f8c; --h-w2: #0f3f61; --h-w3: #0a2033; --h-bub: rgba(170, 220, 250, .45);
+  }
+}
+:root[data-theme="dark"] body[data-design="555"] {
+  --surf: #0a2033; --sl0: #0f2a40; --sl1: #11304a; --sl2: #153752; --sl3: #1b4262; --sl4: #224d70;
+  --on: #e3f3fc; --onv: #a9c9dc; --out: #6f93a9; --outv: #2b5574;
+  --p: #7cc9f2; --on-p: #032b44; --pc: #0e4a70; --on-pc: #d3efff; --sc: #134e4b; --on-sc: #c9f2ee;
+  --h-top: #0a2033; --h-bottom: #03101b;
+  --h-hero-a: #0f4a73; --h-hero-b: #04192b; --h-hero-t: #eaf7ff;
+  --h-w1: #1a5f8c; --h-w2: #0f3f61; --h-w3: #0a2033; --h-bub: rgba(170, 220, 250, .45);
+}
+html.hc body[data-design="555"] { --onv: var(--on); --out: var(--on); }
+
+/* The page deepens from the surface to the sea floor */
+body[data-design="555"] { background: linear-gradient(180deg, var(--h-top) 0, var(--h-top) 600px, var(--h-bottom) 100%); }
+body[data-design="555"] .site-header { background: var(--sl0); border-bottom: 0; box-shadow: 0 2px 0 var(--outv); }
+body[data-design="555"] .mark { border-radius: 50%; }
+body[data-design="555"] h2 {
+  font-weight: 600; letter-spacing: 0; padding-bottom: 12px;
+  background: radial-gradient(circle, var(--p) 2.5px, transparent 3px) 0 100% / 14px 8px repeat-x;
+}
+
+/* Hero: a deep-water panel, text centred like a lighthouse beam, waves along the bottom */
+body[data-design="555"] .hero {
+  border-radius: 40px 40px 0 0;
+  background: linear-gradient(180deg, var(--h-hero-a), var(--h-hero-b));
+  color: var(--h-hero-t);
+  align-items: center; text-align: center;
+  padding: clamp(32px, 6vw, 64px) clamp(18px, 5vw, 56px) 150px;
+}
+body[data-design="555"] .hero p { margin-inline: auto; }
+body[data-design="555"] .hero .row { justify-content: center; }
+body[data-design="555"] .hero a { color: var(--h-hero-t); }
+body[data-design="555"] .hero .badge { border-radius: 999px; border-color: var(--h-hero-t); color: var(--h-hero-t); background: transparent; }
+body[data-design="555"] .hero .badge.strong { background: var(--h-hero-t); color: var(--h-hero-b); }
+body[data-design="555"] .hero .btn { border-radius: 999px; border: 2px solid var(--h-hero-t); color: var(--h-hero-t); }
+body[data-design="555"] .hero .btn.strong { background: var(--h-hero-t); color: var(--h-hero-b); }
+body[data-design="555"] .bigbuild { font-size: clamp(60px, 15vw, 168px) !important; font-weight: 300; letter-spacing: -0.02em; line-height: .95 !important; }
+body[data-design="555"] .hero-headline { font-weight: 500; font-size: clamp(20px, 3vw, 28px); letter-spacing: 0; }
+body[data-design="555"] .hero-sum { text-align: start; max-width: 64ch; }
+
+body[data-design="555"] .hero-art span { position: absolute; display: block; left: 0; right: 0; }
+body[data-design="555"] .hero-art span:nth-child(1),
+body[data-design="555"] .hero-art span:nth-child(2),
+body[data-design="555"] .hero-art span:nth-child(3) { left: -80px; right: -80px; }
+body[data-design="555"] .hero-art span:nth-child(1) {
+  bottom: 56px; height: 72px;
+  background: radial-gradient(ellipse 40px 22px at 40px 0, transparent 96%, var(--h-w1) 100%) 0 0 / 80px 100% repeat-x;
+  animation: hd-drift 14s linear infinite;
+}
+body[data-design="555"] .hero-art span:nth-child(2) {
+  bottom: 22px; height: 64px;
+  background: radial-gradient(ellipse 20px 16px at 20px 0, transparent 96%, var(--h-w2) 100%) 0 0 / 40px 100% repeat-x;
+  animation: hd-drift 10s linear infinite reverse;
+}
+body[data-design="555"] .hero-art span:nth-child(3) {
+  bottom: -1px; height: 40px;
+  background: radial-gradient(ellipse 20px 12px at 20px 0, transparent 96%, var(--h-w3) 100%) 0 0 / 40px 100% repeat-x;
+  animation: hd-drift 18s linear infinite;
+}
+/* Bubbles rising out of the waves */
+body[data-design="555"] .hero-art span:nth-child(4) {
+  bottom: 80px; height: 60px;
+  background:
+    radial-gradient(circle, transparent 0 6px, var(--h-bub) 7px 8.5px, transparent 9.5px) 8% 70% / 24px 24px no-repeat,
+    radial-gradient(circle, transparent 0 4px, var(--h-bub) 5px 6px, transparent 7px) 14% 10% / 16px 16px no-repeat,
+    radial-gradient(circle, transparent 0 8px, var(--h-bub) 9px 10.5px, transparent 11.5px) 86% 60% / 28px 28px no-repeat,
+    radial-gradient(circle, transparent 0 4px, var(--h-bub) 5px 6px, transparent 7px) 92% 0 / 16px 16px no-repeat,
+    radial-gradient(circle, transparent 0 5px, var(--h-bub) 6px 7.5px, transparent 8.5px) 70% 100% / 20px 20px no-repeat;
+  animation: hd-rise 6s ease-in-out infinite alternate;
+}
+@keyframes hd-drift { from { transform: translateX(0); } to { transform: translateX(80px); } }
+@keyframes hd-rise { from { transform: translateY(6px); } to { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { body[data-design="555"] .hero-art span { animation: none !important; } }
+html.calm body[data-design="555"] .hero-art span, html.m-rm body[data-design="555"] .hero-art span { animation: none !important; }
+
+/* Facts: four round buoys */
+body[data-design="555"] .facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+body[data-design="555"] .facts .fact:nth-child(n) {
+  border-radius: 999px; text-align: center; padding: 18px 24px;
+  background: radial-gradient(circle at 30% 25%, var(--sl0), var(--sl2));
+  color: var(--on); border: 2px solid var(--outv);
+}
+body[data-design="555"] .facts .fact .muted { color: var(--onv); opacity: 1; }
+body[data-design="555"] .facts .fact .mono { font-size: clamp(17px, 2.2vw, 22px); }
+
+/* Highlights: rounded hulls with a water line */
+body[data-design="555"] .hl {
+  border-radius: 36px;
+  background: linear-gradient(180deg, var(--sc) 0 14px, var(--sl0) 14px 100%);
+  border: 2px solid var(--outv);
+  padding-top: 32px;
+}
+body[data-design="555"] .hl .badge { border-radius: 999px; }
+body[data-design="555"] .hl-btn { border-radius: 999px; }
+
+body[data-design="555"] .demo-sec { border-radius: 40px; border: 2px solid var(--outv); }
+body[data-design="555"] .demo-sec .chip { border-radius: 999px; }
+body[data-design="555"] .demo-frame { border-radius: 28px; border: 2px solid var(--outv); background: var(--sl2); }
+body[data-design="555"] .demo-frame iframe { border-radius: 22px; }
+
+/* Change list: smooth pebbles, bars filled like a water gauge */
+body[data-design="555"] .change { border-radius: 28px; border: 1px solid var(--outv); }
+body[data-design="555"] .change[open] { background: var(--sl1); }
+body[data-design="555"] .chg-group h3 { font-weight: 600; }
+body[data-design="555"] .chg-group h3::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--p); margin-inline-end: 10px; vertical-align: middle; }
+body[data-design="555"] .abar { border-radius: 999px; background: var(--sl0); border: 2px solid var(--outv); }
+body[data-design="555"] .abar::before { background: linear-gradient(180deg, var(--sl4), var(--pc)); }
+body[data-design="555"] .abar-tick { border-radius: 50%; }
+
+body[data-design="555"] #update { border-radius: 40px; }
+body[data-design="555"] .navcard { border-radius: 999px; padding-inline: 32px; border: 2px solid var(--outv); }
+body[data-design="555"] .navcard.tonal { background: var(--sc); }

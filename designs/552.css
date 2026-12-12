@@ -1,0 +1,106 @@
+/* Build 552: Pastel candy. Soft pink, mint and lilac, very round shapes, polka dots and bobbing
+   sweets in the hero. Dark: a plum night with deeper candy tones. */
+body[data-design="552"] {
+  --surf: #fff4f8; --sl0: #ffffff; --sl1: #fff8fb; --sl2: #fde8f1; --sl3: #f8dcea; --sl4: #f1d0e1;
+  --on: #3b2340; --onv: #6a4a6e; --out: #a07fa3; --outv: #ecd3e6;
+  --p: #b0306f; --on-p: #ffffff; --pc: #ffd6e8; --on-pc: #6d1442; --sc: #d3f5e6; --on-sc: #1c5a44;
+  --c-pink: #ffd3e6; --c-mint: #c8f2e1; --c-lilac: #e2d6ff; --c-lemon: #fff3b8; --c-ink: #3b2340;
+  --c-dot: #f8d8e7; --c-hero-dot: rgba(255, 255, 255, .7);
+  --font: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-design="552"] {
+    --surf: #221726; --sl0: #2c1f31; --sl1: #2f2235; --sl2: #36283c; --sl3: #403046; --sl4: #4b3a52;
+    --on: #fbeaf4; --onv: #dcc3d8; --out: #a68aa8; --outv: #55405c;
+    --p: #ffa8cf; --on-p: #4f0f30; --pc: #6b2a4b; --on-pc: #ffd9ea; --sc: #1f5a45; --on-sc: #c8f5e2;
+    --c-pink: #5a2b45; --c-mint: #1f5246; --c-lilac: #3d3270; --c-lemon: #5a4e1c; --c-ink: #fff0f7;
+    --c-dot: #2d2032; --c-hero-dot: rgba(255, 210, 235, .16);
+  }
+}
+:root[data-theme="dark"] body[data-design="552"] {
+  --surf: #221726; --sl0: #2c1f31; --sl1: #2f2235; --sl2: #36283c; --sl3: #403046; --sl4: #4b3a52;
+  --on: #fbeaf4; --onv: #dcc3d8; --out: #a68aa8; --outv: #55405c;
+  --p: #ffa8cf; --on-p: #4f0f30; --pc: #6b2a4b; --on-pc: #ffd9ea; --sc: #1f5a45; --on-sc: #c8f5e2;
+  --c-pink: #5a2b45; --c-mint: #1f5246; --c-lilac: #3d3270; --c-lemon: #5a4e1c; --c-ink: #fff0f7;
+  --c-dot: #2d2032; --c-hero-dot: rgba(255, 210, 235, .16);
+}
+html.hc body[data-design="552"] { --onv: var(--on); --out: var(--on); }
+
+/* Sprinkles on the page */
+body[data-design="552"] { background: var(--surf) radial-gradient(var(--c-dot) 2px, transparent 2.5px) 0 0 / 26px 26px; }
+body[data-design="552"] .site-header { background: var(--sl0); border-bottom: 3px dotted var(--out); }
+body[data-design="552"] .mark { border-radius: 50%; background: var(--p); }
+body[data-design="552"] h2 { font-weight: 800; letter-spacing: -0.01em; }
+body[data-design="552"] h2::after {
+  content: ""; display: inline-block; width: 44px; height: 12px; margin-inline-start: 12px; vertical-align: middle;
+  background: radial-gradient(circle, var(--p) 5px, transparent 5.5px) 0 0 / 15px 12px repeat-x;
+}
+
+/* Hero: a soft candy blob with a pill for the build number */
+body[data-design="552"] .hero {
+  border-radius: 64px 120px 64px 120px / 90px 64px 120px 64px;
+  background: linear-gradient(135deg, var(--c-pink) 0%, var(--c-lilac) 55%, var(--c-mint) 100%);
+  color: var(--c-ink);
+  padding: clamp(32px, 6vw, 64px) clamp(22px, 6vw, 72px);
+  border: 4px solid var(--sl0);
+  box-shadow: 0 12px 0 var(--sl3);
+}
+body[data-design="552"] .hero a { color: var(--c-ink); }
+body[data-design="552"] .bigbuild {
+  align-self: flex-start; background: var(--sl0); color: var(--p);
+  border-radius: 999px; padding: 6px clamp(22px, 4vw, 40px) 12px;
+  font-size: clamp(52px, 13vw, 140px) !important; line-height: 1 !important; font-weight: 900; letter-spacing: -0.03em;
+  box-shadow: 0 8px 0 var(--sl4);
+}
+body[data-design="552"] .hero-headline { font-weight: 800; letter-spacing: -0.01em; }
+body[data-design="552"] .hero .badge { border-radius: 999px; border: 2px solid var(--c-ink); color: var(--c-ink); background: transparent; }
+body[data-design="552"] .hero .badge.strong { background: var(--c-ink); color: var(--c-pink); }
+body[data-design="552"] .hero .btn { border-radius: 999px; border: 3px solid var(--c-ink); color: var(--c-ink); background: var(--sl0); font-weight: 700; }
+body[data-design="552"] .hero .btn.strong { background: var(--c-ink); color: var(--sl0); }
+
+body[data-design="552"] .hero-art span { position: absolute; display: block; border-radius: 50%; }
+body[data-design="552"] .hero-art span:nth-child(1) { inset: 0; border-radius: 0; background: radial-gradient(var(--c-hero-dot) 3px, transparent 3.5px) 0 0 / 30px 30px; }
+body[data-design="552"] .hero-art span:nth-child(2) { width: 120px; height: 120px; top: -42px; right: -30px; background: var(--c-lemon); border: 6px solid var(--sl0); animation: pc-bob 5s ease-in-out infinite alternate; }
+body[data-design="552"] .hero-art span:nth-child(3) { width: 150px; height: 150px; bottom: -64px; right: 8%; background: var(--c-mint); border: 6px solid var(--sl0); animation: pc-bob 6s ease-in-out infinite alternate-reverse; }
+body[data-design="552"] .hero-art span:nth-child(4) { width: 70px; height: 70px; bottom: -26px; right: calc(8% + 150px); background: var(--c-pink); border: 5px solid var(--sl0); animation: pc-bob 4s ease-in-out infinite alternate; }
+@keyframes pc-bob { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) { body[data-design="552"] .hero-art span { animation: none !important; } }
+html.calm body[data-design="552"] .hero-art span, html.m-rm body[data-design="552"] .hero-art span { animation: none !important; }
+
+/* Facts: four sweets in a row */
+body[data-design="552"] .facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+body[data-design="552"] .facts .fact:nth-child(n) { border-radius: 999px; padding: 18px 26px; text-align: center; color: var(--c-ink); }
+body[data-design="552"] .facts .fact:nth-child(4n+1) { background: var(--c-pink); }
+body[data-design="552"] .facts .fact:nth-child(4n+2) { background: var(--c-mint); }
+body[data-design="552"] .facts .fact:nth-child(4n+3) { background: var(--c-lilac); }
+body[data-design="552"] .facts .fact:nth-child(4n+4) { background: var(--c-lemon); }
+body[data-design="552"] .facts .fact .muted { color: var(--c-ink); opacity: 1; }
+body[data-design="552"] .facts .fact .mono { font-size: clamp(17px, 2.2vw, 22px); }
+
+/* Highlights: big round cards with a candy-coloured rim */
+body[data-design="552"] .hl-grid { gap: 24px; }
+body[data-design="552"] .hl { border-radius: 44px; background: var(--sl0); border: 5px solid var(--c-pink); box-shadow: 0 10px 0 var(--c-pink); }
+body[data-design="552"] .hl:nth-child(3n+2) { border-color: var(--c-mint); box-shadow: 0 10px 0 var(--c-mint); }
+body[data-design="552"] .hl:nth-child(3n) { border-color: var(--c-lilac); box-shadow: 0 10px 0 var(--c-lilac); }
+body[data-design="552"] .hl h3 { font-weight: 800; }
+body[data-design="552"] .hl .badge { border-radius: 999px; }
+body[data-design="552"] .hl-btn { border-radius: 999px; }
+
+body[data-design="552"] .demo-sec { border-radius: 48px; border: 4px dotted var(--out); }
+body[data-design="552"] .demo-sec .chip { border-radius: 999px; }
+body[data-design="552"] .demo-frame { border-radius: 32px; border: 3px solid var(--c-lilac); }
+body[data-design="552"] .demo-frame iframe { border-radius: 28px; }
+
+/* Change list: round pastilles on a dotted thread */
+body[data-design="552"] .chg-group h3 { font-weight: 800; }
+body[data-design="552"] .change { border-radius: 28px; border: 3px dotted var(--outv); }
+body[data-design="552"] .change[open] { border-style: solid; border-color: var(--c-mint); }
+body[data-design="552"] .abar { border-radius: 999px; }
+body[data-design="552"] .abar::before { background: linear-gradient(90deg, var(--c-pink), var(--c-lilac)); }
+body[data-design="552"] .abar-tick { border-radius: 50%; }
+
+body[data-design="552"] #update { border-radius: 48px; }
+body[data-design="552"] .card { border-radius: 40px; }
+body[data-design="552"] .navcard { border-radius: 999px; padding-inline: 32px; background: var(--c-mint); color: var(--c-ink); }
+body[data-design="552"] .navcard.tonal { background: var(--c-lilac); color: var(--c-ink); }
+body[data-design="552"] .navcard .muted { color: var(--c-ink); }

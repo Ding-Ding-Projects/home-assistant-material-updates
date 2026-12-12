@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: long names you can read on a phone</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.phone { position: relative; width: 100%; max-width: 360px; height: 460px; border: 2px solid var(--outv); border-radius: 32px; background: var(--surf); overflow: hidden; display: flex; flex-direction: column; margin: 0 auto; }
+.ptitle { padding: 14px 18px 8px; font-size: 20px; line-height: 26px; font-weight: 500; }
+.scr { flex: 1 1 auto; overflow-y: auto; padding: 0 12px 8px; }
+.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rows li { display: flex; align-items: center; gap: 4px; background: var(--sl0); border-radius: 16px; padding: 0 4px 0 0; }
+.rows .nm { flex: 1 1 auto; min-width: 0; justify-content: flex-start; text-align: start; border: 0; color: var(--on); font-weight: 400; padding: 6px 12px; border-radius: 16px; height: auto; display: block; }
+.rows .nm .sub { display: block; font-size: 12px; color: var(--onv); }
+.rows .del { flex: none; padding: 0; border: 0; color: var(--onv); }
+.old .ptitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.old .rows .nm .t, .old .rows .nm .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.new .ptitle, .new .rows .nm .t, .new .rows .nm .sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.rows .del { width: 48px; min-height: 48px; }
+.nav { flex: none; height: 56px; display: flex; justify-content: space-around; align-items: center; background: var(--sl2); border-top: 1px solid var(--outv); font-size: 12px; color: var(--onv); }
+.fab { position: absolute; right: 16px; bottom: 72px; background: var(--pc); color: var(--on-pc); border: 0; border-radius: 16px; }
+.toast { position: absolute; left: 12px; right: 12px; bottom: 68px; background: var(--on); color: var(--surf); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.new.has-toast .fab { bottom: 136px; }
+.new.has-toast .scr { padding-bottom: 136px; }
+.new .scr { padding-bottom: 72px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="readable-on-a-phone">
+  <h1>Long names you can read on a phone</h1>
+  <p class="muted">Switch between the two builds and look at the same pretend People page at phone width.</p>
+
+  <div class="row" role="group" aria-label="Which build behaves this way">
+    <button type="button" class="chip" id="b557" aria-pressed="false">Build 557</button>
+    <button type="button" class="chip" id="b569" aria-pressed="true">Build 569</button>
+    <button type="button" id="toast-btn">Show a toast</button>
+  </div>
+
+  <div class="phone new" id="phone">
+    <div class="ptitle" id="ptitle" title="People and the household members who can sign in">People and the household members who can sign in</div>
+    <div class="scr" id="scr"><ul class="rows" id="rows"></ul></div>
+    <button type="button" class="fab" id="fab">Create</button>
+    <div class="toast" id="toast" hidden>Saved the changes to Alexandra-Catherine.</div>
+    <div class="nav" aria-hidden="true"><span>Home</span><span>Settings</span><span>More</span></div>
+  </div>
+
+  <p class="note" id="live" aria-live="polite">Build 569 chosen. Focus a row to hear its full name.</p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var PEOPLE = [
+    { name: "Alexandra-Catherine Montgomery-Wong", sub: "Administrator, can sign in from anywhere" },
+    { name: "Grandma at the cottage by the lake", sub: "User, local network only" },
+    { name: "Ng Tsz-Hin", sub: "User" },
+    { name: "Guest tablet in the living room", sub: "Read only, local network only" },
+    { name: "Christopher Oyelaran-Fitzgerald", sub: "User, can sign in from anywhere" },
+    { name: "Network storage at nas-basement.local:445", sub: "Shared backup location for the household" }
+  ];
+  var build = 569, toastTimer = null, list = PEOPLE.slice();
+  var phone = document.getElementById("phone"), rows = document.getElementById("rows"), live = document.getElementById("live");
+  var b557 = document.getElementById("b557"), b569 = document.getElementById("b569"), toast = document.getElementById("toast");
+
+  function render() {
+    rows.innerHTML = "";
+    list.forEach(function (p) {
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "nm";
+      if (build === 569) b.title = p.name + ". " + p.sub;
+      var t = document.createElement("span"); t.className = "t"; t.textContent = p.name;
+      var s = document.createElement("span"); s.className = "sub"; s.textContent = p.sub;
+      b.appendChild(t); b.appendChild(s);
+      b.addEventListener("focus", function () {
+        live.textContent = build === 569
+          ? "Full name: " + p.name + ". " + p.sub + "."
+          : "Build 557: the row shows only what fits on one line, with no way to read the rest.";
+      });
+      var d = document.createElement("button");
+      d.type = "button"; d.className = "del"; d.textContent = "✕";
+      d.setAttribute("aria-label", "Remove " + p.name);
+      d.addEventListener("click", function () {
+        list = list.filter(function (x) { return x !== p; });
+        render();
+        live.textContent = p.name + " removed from the pretend list.";
+        var f = rows.querySelector("button"); if (f) f.focus();
+      });
+      li.appendChild(b); li.appendChild(d); rows.appendChild(li);
+    });
+  }
+  function setBuild(b) {
+    build = b;
+    b557.setAttribute("aria-pressed", String(b === 557));
+    b569.setAttribute("aria-pressed", String(b === 569));
+    phone.classList.toggle("old", b === 557);
+    phone.classList.toggle("new", b === 569);
+    document.getElementById("ptitle").title = b === 569 ? "People and the household members who can sign in" : "";
+    render();
+    live.textContent = b === 569
+      ? "Build 569: names wrap to two lines, a hover shows the full text, and the list end clears the Create button."
+      : "Build 557: names end in three dots with no way to read the rest, and the last row sits under the Create button.";
+  }
+  document.getElementById("toast-btn").addEventListener("click", function () {
+    toast.hidden = false; phone.classList.add("has-toast");
+    live.textContent = build === 569
+      ? "A toast appeared. The Create button lifted above it and the list made room."
+      : "A toast appeared on top of the Create button and the last row.";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.hidden = true; phone.classList.remove("has-toast"); }, 6000);
+  });
+  document.getElementById("fab").addEventListener("click", function () { live.textContent = "Create pressed. In the real product this adds a person."; });
+  b557.addEventListener("click", function () { setBuild(557); });
+  b569.addEventListener("click", function () { setBuild(569); });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    if (toastTimer) clearTimeout(toastTimer);
+    toast.hidden = true; phone.classList.remove("has-toast"); list = PEOPLE.slice();
+    setBuild(569); live.textContent = "Build 569 chosen. Focus a row to hear its full name.";
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "build": 591,
+  "headline": "Folded sections count only the options you really set",
+  "summary": "Build 591 fixes the count on folded sections in forms. A folded section shows how many of its options are set, and it used to count a value that only repeats the field's default, so the tabbed card's \"This tab's look\" read 4/4 while every dropdown still followed all tabs. A value equal to the field's default no longer counts. The tabbed card editor from build 587 was also tried in the published build with the real tabbed card: every option saved, read back and showed on the card. Design boards for that editor are added too.",
+  "summary_yue": "591 版修正表單入面摺埋咗嘅部分顯示嘅數目。摺埋嘅部分會話你知入面設定咗幾多個選項，但以前同預設值一樣嘅都當咗係揀咗，所以分頁卡嘅「呢個分頁嘅樣」明明四個下拉選單都係跟所有分頁，照樣顯示 4/4。而家同預設值一樣嘅唔再計。另外，587 版嘅分頁卡編輯器喺正式出咗嘅版本度用真嘅分頁卡試過，每個選項都存得到、讀得返，張卡亦照住顯示。仲加咗呢個編輯器嘅設計圖。",
+  "highlights": [
+    {
+      "id": "folded-section-count",
+      "title": "Folded sections count only the options you really set",
+      "areas": ["interface"],
+      "what": "A folded section in a form shows how many of its options are set. It used to count a value that only repeats the field's default as set, so the tabbed card's \"This tab's look\" read 4/4 while every dropdown still said Same as all tabs. A value equal to the field's declared default no longer counts, and the per-tab dropdowns now declare \"Same as all tabs\" as their default. A test covers the change.",
+      "what_yue": "表單入面摺埋咗嘅部分，會顯示入面設定咗幾多個選項。以前就算個值只係同預設一樣，都當係設定咗，所以分頁卡嘅「呢個分頁嘅樣」四個下拉選單明明全部都係「跟所有分頁」，都顯示 4/4。而家同欄位預設值一樣嘅值唔再計數，每個分頁嘅下拉選單亦將「跟所有分頁」定做預設。呢個改動有測試睇住。",
+      "why": "A count of 4/4 on a section where nothing was changed made it look as if the tab had a look of its own, when it still followed all tabs.",
+      "try": [
+        "Leave every dropdown on Same as all tabs. The folded section reads 0/4.",
+        "Open This tab's look and set Compact tabs to On. It reads 1/4.",
+        "Choose Build 587 to see the old count: 4/4 even when nothing was changed."
+      ],
+      "sha": ["7c1d5fdec"],
+      "demo": "demos/591/folded-section-count.html"
+    }
+  ],
+  "other": [
+    { "title": "Record the tabbed card editor as seen working in the published build 587 with the real card", "sha": ["d39e2ea31"] },
+    { "title": "Draw the tabbed card editor on design canvas 52: five boards", "sha": ["94c91c338"] }
+  ],
+  "design": { "name": "Blueprint", "name_yue": "藍圖" }
+}

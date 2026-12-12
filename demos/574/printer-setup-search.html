@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: find a first printer during setup</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.dlg { max-width: 560px; width: 100%; }
+.dlg h2 { font-size: 22px; line-height: 28px; font-weight: 500; }
+.menu-btn { width: 100%; justify-content: flex-start; border-radius: 16px; text-align: start; }
+.pick { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--outv); cursor: pointer; }
+.pick input { width: 24px; height: 24px; accent-color: var(--p); margin: 0; flex: none; }
+.pick span { overflow-wrap: anywhere; }
+.chk { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.chk input { width: 24px; height: 24px; accent-color: var(--p); margin: 0; flex: none; }
+.foot { justify-content: flex-end; }
+.added { font-weight: 500; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="printer-setup-search">
+  <h1>Find a first printer during setup</h1>
+  <p class="muted">Add Printer door with pretend printers: search the network, or enter the details and test them before adding.</p>
+
+  <section class="card dlg stack" aria-labelledby="step-title">
+    <h2 id="step-title">Add a printer</h2>
+    <div id="step"></div>
+  </section>
+
+  <div class="note" id="status" aria-live="polite">Choose how to add the printer.</div>
+  <p class="small muted" id="added-line">Printers added in this demo: none.</p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var PRINTERS = [
+    { name: "Workshop X1", serial: "00M09A350100421", host: "192.168.1.41" },
+    { name: "Garage P1S", serial: "01P00C470200877", host: "192.168.1.57" }
+  ];
+  var CODE = "12345678";
+  var stepEl = document.getElementById("step");
+  var titleEl = document.getElementById("step-title");
+  var status = document.getElementById("status");
+  var addedLine = document.getElementById("added-line");
+  var added = [];
+  var timer = null;
+  var manualData = null;
+
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    for (var k in attrs) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function say(t) { status.textContent = t; }
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+  function showAdded() {
+    addedLine.textContent = "Printers added in this demo: " + (added.length ? added.join(", ") + "." : "none.");
+  }
+  function focusFirst() {
+    var f = stepEl.querySelector("button, input");
+    if (f) f.focus();
+  }
+
+  function menu() {
+    stopTimer();
+    titleEl.textContent = "Add a printer";
+    stepEl.innerHTML = "";
+    var box = el("div", { class: "stack" });
+    var a = el("button", { type: "button", class: "menu-btn" }, "Find a printer on my network");
+    var b = el("button", { type: "button", class: "menu-btn" }, "Enter address manually");
+    a.addEventListener("click", search);
+    b.addEventListener("click", function () { manual(null); });
+    box.appendChild(a); box.appendChild(b);
+    stepEl.appendChild(box);
+  }
+
+  function search() {
+    titleEl.textContent = "Printers on your network";
+    stepEl.innerHTML = "";
+    var box = el("div", { class: "stack" });
+    box.appendChild(el("p", {}, "Listening for printers that announce themselves. The real search listens for ten seconds; this pretend one is quicker."));
+    var bar = el("div", { class: "bar", role: "progressbar", "aria-label": "Search progress", "aria-valuemin": "0", "aria-valuemax": "10", "aria-valuenow": "0" });
+    var fill = el("i", { style: "width:0%" });
+    bar.appendChild(fill);
+    box.appendChild(bar);
+    var cancel = el("button", { type: "button" }, "Cancel search");
+    cancel.addEventListener("click", function () { say("Search cancelled."); menu(); focusFirst(); });
+    box.appendChild(el("div", { class: "row foot" })).appendChild(cancel);
+    stepEl.appendChild(box);
+    say("Searching the network.");
+    var s = 0;
+    stopTimer();
+    timer = setInterval(function () {
+      s += 1;
+      fill.style.width = (s * 10) + "%";
+      bar.setAttribute("aria-valuenow", String(s));
+      if (s >= 10) { stopTimer(); results(); }
+    }, 250);
+  }
+
+  function results() {
+    var free = PRINTERS.filter(function (p) { return added.indexOf(p.name) < 0; });
+    stepEl.innerHTML = "";
+    var box = el("div", { class: "stack" });
+    if (!free.length) {
+      box.appendChild(el("p", {}, "Received announcements from 0 available printers. Every printer heard is already added. Use manual setup for another one."));
+      var m = el("button", { type: "button", class: "filled" }, "Enter address manually");
+      m.addEventListener("click", function () { manual(null); });
+      box.appendChild(m);
+      stepEl.appendChild(box);
+      say("The search finished. No new printers were heard.");
+      focusFirst();
+      return;
+    }
+    box.appendChild(el("p", {}, "Received announcements from " + free.length + " available printer" + (free.length === 1 ? "" : "s") + ". Choose one or use manual setup."));
+    var fs = el("fieldset", { style: "border:0;padding:0;margin:0", class: "stack" });
+    fs.appendChild(el("legend", { class: "small muted" }, "Printer"));
+    free.forEach(function (p, i) {
+      var lab = el("label", { class: "pick" });
+      var r = el("input", { type: "radio", name: "printer", value: String(i) });
+      if (i === 0) r.checked = true;
+      lab.appendChild(r);
+      lab.appendChild(el("span", {}, p.name + ", " + p.host + ", serial " + p.serial));
+      fs.appendChild(lab);
+    });
+    box.appendChild(fs);
+    var code = el("input", { type: "text", id: "code", inputmode: "numeric", autocomplete: "off" });
+    var f = el("label", { class: "field", for: "code" }, "LAN access code");
+    box.appendChild(f); box.appendChild(code);
+    var row = el("div", { class: "row foot" });
+    var back = el("button", { type: "button" }, "Back");
+    var sub = el("button", { type: "button", class: "filled" }, "Submit");
+    back.addEventListener("click", function () { menu(); say("Choose how to add the printer."); focusFirst(); });
+    sub.addEventListener("click", function () {
+      var chosen = free[Number(fs.querySelector("input:checked").value)];
+      if (code.value.trim() !== CODE) { say("The printer refused the LAN access code. In this demo the code is 12345678."); code.focus(); return; }
+      finish(chosen.name);
+    });
+    row.appendChild(back); row.appendChild(sub);
+    box.appendChild(row);
+    stepEl.appendChild(box);
+    say("The search finished. " + free.length + " printer" + (free.length === 1 ? " was" : "s were") + " heard.");
+    focusFirst();
+  }
+
+  function manual(prefill) {
+    stopTimer();
+    titleEl.textContent = "Add printer door";
+    stepEl.innerHTML = "";
+    var box = el("div", { class: "stack" });
+    var d = prefill || { name: "", host: "", serial: "", code: "", test: true };
+    var fields = [["m-name", "Name", d.name], ["m-host", "Host", d.host], ["m-serial", "Serial number", d.serial], ["m-code", "LAN access code", d.code]];
+    fields.forEach(function (fd) {
+      var l = el("label", { class: "field", for: fd[0] }, fd[1]);
+      var i = el("input", { type: "text", id: fd[0], autocomplete: "off" });
+      i.value = fd[2];
+      box.appendChild(l); box.appendChild(i);
+    });
+    var c = el("label", { class: "chk" });
+    var cb = el("input", { type: "checkbox", id: "m-test" });
+    cb.checked = d.test;
+    c.appendChild(cb); c.appendChild(el("span", {}, "Test connection before adding"));
+    box.appendChild(c);
+    box.appendChild(el("p", { class: "small muted" }, "Pretend printer: host 192.168.1.80, serial 03W00X520300911, access code 12345678."));
+    var row = el("div", { class: "row foot" });
+    var back = el("button", { type: "button" }, "Back");
+    var sub = el("button", { type: "button", class: "filled" }, "Submit");
+    back.addEventListener("click", function () { menu(); say("Choose how to add the printer."); focusFirst(); });
+    sub.addEventListener("click", function () {
+      var v = function (id) { return document.getElementById(id).value.trim(); };
+      var data = { name: v("m-name") || "Printer", host: v("m-host"), serial: v("m-serial"), code: v("m-code"), test: cb.checked };
+      if (!data.host || !data.serial || !data.code) { say("Fill in the host, the serial number and the access code."); return; }
+      if (data.host !== "192.168.1.80") { say("Could not connect to a printer at " + data.host + ". Check the address."); document.getElementById("m-host").focus(); return; }
+      if (data.code !== CODE) { say("The printer refused the LAN access code. Enter the current one."); document.getElementById("m-code").focus(); return; }
+      if (data.test) { manualData = data; tested(); } else { finish(data.name); }
+    });
+    row.appendChild(back); row.appendChild(sub);
+    box.appendChild(row);
+    stepEl.appendChild(box);
+    say("Enter the printer's details.");
+    focusFirst();
+  }
+
+  function tested() {
+    titleEl.textContent = "Connection successful";
+    stepEl.innerHTML = "";
+    var box = el("div", { class: "stack" });
+    box.appendChild(el("p", { class: "note good" }, "The printer at " + manualData.host + " accepted your credentials. Submit to add it."));
+    var row = el("div", { class: "row foot" });
+    var back = el("button", { type: "button" }, "Change details");
+    var sub = el("button", { type: "button", class: "filled" }, "Submit");
+    back.addEventListener("click", function () { manual(manualData); });
+    sub.addEventListener("click", function () { finish(manualData.name); });
+    row.appendChild(back); row.appendChild(sub);
+    box.appendChild(row);
+    stepEl.appendChild(box);
+    say("Connection test passed. Nothing has been added yet.");
+    focusFirst();
+  }
+
+  function finish(name) {
+    added.push(name);
+    showAdded();
+    titleEl.textContent = "Printer added";
+    stepEl.innerHTML = "";
+    var box = el("div", { class: "stack" });
+    box.appendChild(el("p", { class: "added" }, name + " was added to Printer door."));
+    var again = el("button", { type: "button", class: "filled" }, "Add another printer");
+    again.addEventListener("click", function () { menu(); say("Choose how to add the printer."); focusFirst(); });
+    box.appendChild(again);
+    stepEl.appendChild(box);
+    say(name + " was added.");
+    focusFirst();
+  }
+
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    added = []; manualData = null; showAdded(); menu(); say("Choose how to add the printer.");
+  });
+  menu();
+})();
+</script>
+</body>
+</html>

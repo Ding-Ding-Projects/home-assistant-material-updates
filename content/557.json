@@ -1,0 +1,25 @@
+{
+  "build": 557,
+  "headline": "Install Marketplace packages from a file, with checked automatic updates",
+  "summary": "Build 557 adds package files to the Marketplace. Drop a package anywhere on the Marketplace page, or choose Install from a package file, and both the browser and the server check every file before anything is placed. Installed packages look for newer versions every six hours and can install them by themselves, with no downgrades, no change of domain and the old version kept when anything fails. A new Installed from a file list on the Installed tab shows the state of each package.",
+  "summary_yue": "557 版個市集識裝套件檔喇。將套件檔掟落市集頁面任何一個位，或者揀「由套件檔安裝」，瀏覽器同伺服器都會逐個檔案核對過先至放落去。裝咗嘅套件每六個鐘會睇一次有冇新版，仲可以自己更新；但係唔會倒退版本、唔會偷偷換 domain，有咩出錯就照用返舊版。「已安裝」分頁仲多咗個「由檔案安裝」清單，每個套件而家咩狀況一眼睇晒。",
+  "highlights": [
+    {
+      "id": "package-files",
+      "title": "Install a Marketplace package by dropping its file",
+      "areas": ["interface", "core"],
+      "what": "A Marketplace package is now one file ending in .hapkg: a ZIP archive with a hapkg.json inside that lists its title, version, source, a secure update address and a SHA-256 checksum for every file. The browser and the server both check it before anything is placed. Drop the file anywhere on the Marketplace page, or use Install from a package file. Installed packages read their index every six hours and offer newer versions as updates. With Update automatically on, they install them through the same checks: no downgrades, no domain swaps, a restart repair for integrations, and the old version kept when anything fails. An Installed from a file list on the Installed tab shows each package's state.",
+      "what_yue": "市集套件而家係一個 .hapkg 檔：入面係個 ZIP，有個 hapkg.json 寫明套件名、版本、來源、一個安全嘅更新地址，同埋每個檔案嘅 SHA-256 校驗碼。瀏覽器同伺服器兩邊都會核對過，先至會放任何嘢落去。你可以將個檔掟落市集頁面任何位置，或者用「由套件檔安裝」。裝咗嘅套件每六個鐘讀一次佢個索引，有新版就以更新形式俾你揀。開咗「自動更新」，佢會自己裝，不過一樣要過晒啲檢查：唔准倒退版本、唔准換 domain，整合要重啟就出個修復提示，有咩出錯就保留舊版。「已安裝」分頁有個「由檔案安裝」清單，逐個套件話你知而家咩狀況。",
+      "why": "Adding something new used to mean typing a repository address. A package that is checked file by file, and updates that refuse anything that looks wrong, make installing from a file safer.",
+      "try": [
+        "Drag porch-lights.hapkg onto the Marketplace area, or choose it and press Install from a package file.",
+        "Try garden-sensors.hapkg and window-blinds.hapkg. Each stops at the check it fails and nothing is placed.",
+        "Install the other two packages, turn on Update automatically and press Six hours pass twice. Read which newer versions install and which are refused."
+      ],
+      "sha": ["9ba5442eb"],
+      "demo": "demos/557/package-files.html"
+    }
+  ],
+  "other": [],
+  "design": { "name": "Origami", "name_yue": "摺紙" }
+}

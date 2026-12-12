@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: queued actions say why they wait</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.lane { display: flex; flex-direction: column; gap: 8px; }
+.lane h2 { font-size: 18px; line-height: 24px; font-weight: 500; }
+.item { background: var(--sl1); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+.item .t { font-weight: 500; overflow-wrap: anywhere; }
+.item .why { font-size: 14px; color: var(--onv); }
+.item .why b { color: var(--on); font-weight: 500; }
+.item.need { background: var(--amberc); color: var(--amber); }
+.item.need .why, .item.need .why b { color: inherit; }
+.sysrow { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 16px; border-radius: 16px; background: var(--sl1); }
+.sysicon { width: 40px; height: 40px; border-radius: 12px; background: var(--pc); color: var(--on-pc); display: grid; place-items: center; font-weight: 700; flex: none; }
+.empty { color: var(--onv); font-size: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .item.need { color: #ffe9a8; } }
+:root[data-theme="dark"] .item.need { color: #ffe9a8; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="queue-reasons">
+  <h1>Queued actions say why they wait</h1>
+  <p class="muted">Pick a build, read the queue and the System page row, then press Finish the backup to see the next action start.</p>
+
+  <div class="row" role="group" aria-label="Which build to show">
+    <button type="button" class="chip" id="b735" aria-pressed="false">Build 735</button>
+    <button type="button" class="chip" id="b737" aria-pressed="true">Build 737</button>
+  </div>
+
+  <section class="card stack" aria-labelledby="sys-h">
+    <h2 id="sys-h" class="small muted">Settings &gt; System</h2>
+    <div class="sysrow" id="sysrow"></div>
+  </section>
+
+  <section class="card stack" aria-labelledby="q-h">
+    <h2 id="q-h">Queue</h2>
+    <div class="lane" aria-labelledby="run-h">
+      <h2 id="run-h">Running now</h2>
+      <div id="running"></div>
+    </div>
+    <div class="row">
+      <button type="button" class="filled" id="finish">Finish the backup</button>
+    </div>
+    <div class="lane" aria-labelledby="need-h">
+      <h2 id="need-h">Needs you</h2>
+      <div id="needs" class="stack"></div>
+    </div>
+    <div class="lane" aria-labelledby="wait-h">
+      <h2 id="wait-h">Waiting: backups, apps and the system</h2>
+      <div id="waiting" class="stack"></div>
+    </div>
+    <div class="lane" aria-labelledby="done-h">
+      <h2 id="done-h">Finished today</h2>
+      <ul class="list" id="done"></ul>
+    </div>
+  </section>
+
+  <p class="note" id="status" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var build, running, progress, waiting, needs, done, timer;
+  var el = function (id) { return document.getElementById(id); };
+
+  function start() {
+    build = 737;
+    running = { name: "Back up now: Full backup", kind: "backup" };
+    progress = 30;
+    waiting = [
+      { name: "Update Home Assistant Core", after: "Back up now: Full backup" },
+      { name: "Restart app: File editor", after: "Update Home Assistant Core" }
+    ];
+    needs = [
+      { name: "Restore backup from Monday", reason: "The backup it waited for failed, so it did not run." }
+    ];
+    done = [];
+  }
+
+  function text(tag, cls, value) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    n.textContent = value;
+    return n;
+  }
+
+  function render() {
+    el("b735").setAttribute("aria-pressed", String(build === 735));
+    el("b737").setAttribute("aria-pressed", String(build === 737));
+
+    var sys = el("sysrow");
+    sys.innerHTML = "";
+    sys.appendChild(text("span", "sysicon", "Q"));
+    if (build === 737) {
+      var box = document.createElement("div");
+      box.appendChild(text("div", "t", "Queue"));
+      box.appendChild(text("div", "small muted", "Actions that wait for a backup, an update or another job"));
+      sys.appendChild(box);
+    } else {
+      sys.appendChild(text("span", "small muted", "(no name or description shown)"));
+    }
+
+    var r = el("running");
+    r.innerHTML = "";
+    if (running) {
+      var it = document.createElement("div");
+      it.className = "item";
+      it.appendChild(text("div", "t", running.name));
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-label", running.name + " progress");
+      bar.setAttribute("aria-valuemin", "0");
+      bar.setAttribute("aria-valuemax", "100");
+      bar.setAttribute("aria-valuenow", String(Math.round(progress)));
+      var fill = document.createElement("i");
+      fill.style.width = Math.round(progress) + "%";
+      bar.appendChild(fill);
+      it.appendChild(bar);
+      it.appendChild(text("div", "why", Math.round(progress) + "% done"));
+      r.appendChild(it);
+    } else {
+      r.appendChild(text("p", "empty", "Nothing is running."));
+    }
+    el("finish").disabled = !running || running.kind !== "backup";
+    el("finish").textContent = running && running.kind !== "backup" ? "The backup has finished" : "Finish the backup";
+
+    var w = el("waiting");
+    w.innerHTML = "";
+    if (!waiting.length) w.appendChild(text("p", "empty", "No action is waiting."));
+    waiting.forEach(function (q, i) {
+      var it = document.createElement("div");
+      it.className = "item";
+      it.appendChild(text("div", "t", (i + 1) + ". " + q.name));
+      if (build === 737) {
+        var why = document.createElement("div");
+        why.className = "why";
+        why.appendChild(text("b", "", "Runs after: "));
+        why.appendChild(document.createTextNode(q.after));
+        it.appendChild(why);
+      }
+      var row = document.createElement("div");
+      row.className = "row";
+      var cancel = text("button", "", "Cancel");
+      cancel.type = "button";
+      cancel.setAttribute("aria-label", "Cancel " + q.name);
+      cancel.addEventListener("click", function () {
+        waiting.splice(i, 1);
+        if (waiting[i]) waiting[i].after = i === 0 ? (running ? running.name : "nothing") : waiting[i - 1].name;
+        say("Cancelled " + q.name + ".");
+        render();
+      });
+      row.appendChild(cancel);
+      it.appendChild(row);
+      w.appendChild(it);
+    });
+
+    var n = el("needs");
+    n.innerHTML = "";
+    if (!needs.length) n.appendChild(text("p", "empty", "Nothing needs you."));
+    needs.forEach(function (q, i) {
+      var it = document.createElement("div");
+      it.className = "item need";
+      it.appendChild(text("div", "t", q.name));
+      if (build === 737) {
+        var why = document.createElement("div");
+        why.className = "why";
+        why.appendChild(text("b", "", "Paused: "));
+        why.appendChild(document.createTextNode(q.reason));
+        it.appendChild(why);
+      }
+      var row = document.createElement("div");
+      row.className = "row";
+      var retry = text("button", "tonal", "Try again");
+      retry.type = "button";
+      retry.addEventListener("click", function () {
+        needs.splice(i, 1);
+        waiting.push({ name: q.name, after: waiting.length ? waiting[waiting.length - 1].name : (running ? running.name : "nothing") });
+        say(q.name + " is back in line.");
+        render();
+      });
+      var cancel = text("button", "", "Cancel");
+      cancel.type = "button";
+      cancel.setAttribute("aria-label", "Cancel " + q.name);
+      cancel.addEventListener("click", function () {
+        needs.splice(i, 1);
+        say("Cancelled " + q.name + ".");
+        render();
+      });
+      row.appendChild(retry);
+      row.appendChild(cancel);
+      it.appendChild(row);
+      n.appendChild(it);
+    });
+
+    var d = el("done");
+    d.innerHTML = "";
+    if (!done.length) d.appendChild(text("li", "empty", "Nothing has finished yet."));
+    done.forEach(function (name) { d.appendChild(text("li", "", name + ": finished")); });
+  }
+
+  function say(msg) { el("status").textContent = msg; }
+
+  function next() {
+    if (running) done.push(running.name);
+    var q = waiting.shift();
+    if (q) {
+      running = { name: q.name, kind: "action" };
+      progress = 0;
+      if (waiting[0]) waiting[0].after = q.name;
+      say((done[done.length - 1] || "The backup") + " finished. " + q.name + " started by itself.");
+    } else {
+      running = null;
+      say("The queue is empty.");
+    }
+    render();
+  }
+
+  function tick() {
+    if (!running) return;
+    progress += running.kind === "backup" ? 2 : 10;
+    if (progress >= 100) { next(); return; }
+    render();
+  }
+
+  el("b735").addEventListener("click", function () { build = 735; say("Build 735: the reason lines and the System row name are missing."); render(); });
+  el("b737").addEventListener("click", function () { build = 737; say("Build 737: every waiting action says why it waits."); render(); });
+  el("finish").addEventListener("click", function () { if (running && running.kind === "backup") next(); });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    start();
+    say("The demo is back at its first state.");
+    render();
+  });
+
+  start();
+  render();
+  say("Build 737 is shown. A pretend backup is running.");
+  timer = setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

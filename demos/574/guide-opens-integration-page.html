@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: integration guides open on the right page</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.dlg { max-width: 560px; width: 100%; }
+.dlg h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+.guide { border: 2px solid var(--outv); }
+.crumbs { font-size: 13px; color: var(--onv); overflow-wrap: anywhere; }
+.guide h3 { font-size: 20px; line-height: 28px; font-weight: 500; }
+.hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hits button { width: 100%; justify-content: flex-start; border-radius: 12px; border-color: var(--outv); color: var(--on); font-weight: 400; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="guide-opens-integration-page">
+  <h1>Integration guides open on the right page</h1>
+  <p class="muted">Pick where you are and which integration you have in hand, then press Open the guide.</p>
+
+  <div class="row" role="group" aria-label="Which build behaves this way">
+    <button type="button" class="chip" id="b572" aria-pressed="false">Build 572</button>
+    <button type="button" class="chip" id="b574" aria-pressed="true">Build 574</button>
+  </div>
+
+  <section class="card dlg stack" aria-labelledby="dlg-h">
+    <h2 id="dlg-h">Set up an integration</h2>
+    <label class="field" for="place">Where the link is
+      <select id="place">
+        <option value="setup">Setup dialog</option>
+        <option value="page">Integration page</option>
+        <option value="market">Marketplace install dialog</option>
+      </select>
+    </label>
+    <label class="field" for="integ">Integration in hand
+      <select id="integ">
+        <option value="printer_door">Printer door</option>
+        <option value="morning_briefing">Morning briefing</option>
+        <option value="bin_day">Bin day</option>
+        <option value="sun_hours">Sun hours</option>
+      </select>
+    </label>
+    <div class="row"><button type="button" class="filled" id="open">Open the guide</button></div>
+  </section>
+
+  <section class="card guide stack" id="guide" hidden aria-labelledby="g-h">
+    <p class="crumbs" id="crumbs"></p>
+    <h3 id="g-h"></h3>
+    <div id="g-body" class="stack"></div>
+  </section>
+
+  <p class="small muted" id="live" aria-live="polite">No guide is open.</p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var NAMES = { printer_door: "Printer door", morning_briefing: "Morning briefing", bin_day: "Bin day", sun_hours: "Sun hours" };
+  var ABOUT = {
+    printer_door: "Watch a 3D printer's door and print status over your local network.",
+    morning_briefing: "Send one notification each morning that sums up the home.",
+    bin_day: "Know which bin goes out on which day.",
+    sun_hours: "Follow the hours of sunlight at home."
+  };
+  var PLACES = { setup: "Setup dialog", page: "Integration page", market: "Marketplace install dialog" };
+  var build = 574;
+  var b572 = document.getElementById("b572"), b574 = document.getElementById("b574");
+  var place = document.getElementById("place"), integ = document.getElementById("integ");
+  var guide = document.getElementById("guide"), crumbs = document.getElementById("crumbs");
+  var gh = document.getElementById("g-h"), gb = document.getElementById("g-body");
+  var live = document.getElementById("live");
+
+  function page(domain) {
+    crumbs.textContent = "Integration atlas › Integrations › " + NAMES[domain];
+    gh.textContent = NAMES[domain];
+    gb.innerHTML = "";
+    var p = document.createElement("p");
+    p.textContent = ABOUT[domain];
+    var p2 = document.createElement("p");
+    p2.className = "muted small";
+    p2.textContent = "Setup, options and troubleshooting for " + NAMES[domain] + " follow on this page.";
+    gb.appendChild(p); gb.appendChild(p2);
+  }
+
+  function open() {
+    var d = integ.value;
+    guide.hidden = false;
+    if (build === 574) {
+      page(d);
+      live.textContent = "Build 574: from the " + PLACES[place.value] + ", the guide opened on the " + NAMES[d] + " page.";
+      return;
+    }
+    crumbs.textContent = "Documentation";
+    gh.textContent = "Integrations";
+    gb.innerHTML = "";
+    var p = document.createElement("p");
+    p.textContent = "This page is not the guide for " + NAMES[d] + ". Find the integration to read its guide.";
+    gb.appendChild(p);
+    var ul = document.createElement("ul");
+    ul.className = "hits";
+    Object.keys(NAMES).forEach(function (k) {
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = NAMES[k];
+      b.addEventListener("click", function () {
+        page(k);
+        live.textContent = "You searched again and found " + NAMES[k] + " by hand.";
+        gh.setAttribute("tabindex", "-1");
+        gh.focus();
+      });
+      li.appendChild(b); ul.appendChild(li);
+    });
+    gb.appendChild(ul);
+    live.textContent = "Build 572: the guide opened on a general page, not on " + NAMES[d] + ". Find it in the list to read it.";
+  }
+
+  function setBuild(b) {
+    build = b;
+    b572.setAttribute("aria-pressed", String(b === 572));
+    b574.setAttribute("aria-pressed", String(b === 574));
+    guide.hidden = true;
+    live.textContent = "Build " + b + " chosen. Press Open the guide.";
+  }
+
+  b572.addEventListener("click", function () { setBuild(572); });
+  b574.addEventListener("click", function () { setBuild(574); });
+  document.getElementById("open").addEventListener("click", open);
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    place.value = "setup"; integ.value = "printer_door";
+    setBuild(574);
+    live.textContent = "No guide is open.";
+  });
+})();
+</script>
+</body>
+</html>

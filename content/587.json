@@ -1,0 +1,43 @@
+{
+  "build": 587,
+  "headline": "The tabbed card editor covers every option, and it no longer opens blank",
+  "summary": "Build 587 finishes the tabbed card editor that build 579 started. It now covers everything the card documents: the tab shown first, an icon and four switches for all tabs, colors and sizes, and for each tab its own label, icon, look, colors and sizes, with move, duplicate, copy, cut and delete. The tab chips show each tab's icon and name instead of numbers. With the real tabbed card v0.3.3 installed, the Config pane used to stay empty because the card's own editor was used; the built-in editor now always opens. The rest of the version updates the handoff notes.",
+  "summary_yue": "587 版將 579 版開始做嘅分頁卡編輯器做埋。而家張卡文件寫明嘅選項全部都改得：第一個顯示嘅分頁、所有分頁用嘅圖示同四個開關、顏色同大細；每個分頁亦有自己嘅名、圖示、樣、顏色同大細，仲可以搬位、整多個一樣嘅、複製、剪同刪除。分頁晶片會顯示每個分頁嘅圖示同名，唔再係 1、2、3。以前裝咗真嘅分頁卡 v0.3.3，「設定」嗰格會一片空白，因為用咗張卡自己嘅編輯器；而家一定開內置嘅編輯器。其餘更改係更新交接紀錄。",
+  "highlights": [
+    {
+      "id": "tabbed-card-full-editor",
+      "title": "The tabbed card editor covers every option of the card",
+      "areas": ["interface"],
+      "what": "The tabbed card editor now covers everything the card documents, not only a label, an icon and the first tab. For the whole card you pick the tab shown first by name, an icon and four switches for all tabs, and colors and sizes, plus any other style. Each tab gets its label and icon, its own look where every switch can follow all tabs or be on or off, its own colors and sizes, and move, duplicate, copy, cut and delete. The tab chips show each tab's icon and name instead of 1, 2, 3, and a new tab's card is picked from the card picker. Empty fields stay out of the saved YAML and unknown settings are kept, so hand-written setups survive a round trip.",
+      "what_yue": "分頁卡編輯器以前得分頁名、圖示同第一個分頁可以改，而家張卡文件寫明嘅嘢全部都改得。成張卡方面，可以用名揀第一個顯示嘅分頁，設定所有分頁用嘅圖示同四個開關，仲有顏色、大細同其他樣式。每個分頁有自己嘅名同圖示；「呢個分頁嘅樣」入面每個開關都可以跟所有分頁，或者單獨開或者關；亦有自己嘅顏色同大細，仲可以搬位、整多個一樣嘅、複製、剪同刪除。分頁晶片顯示每個分頁嘅圖示同名，唔再係 1、2、3；加新分頁就喺揀卡畫面揀張卡。留空嘅欄唔會寫入 YAML，唔識嘅設定照留，所以自己手寫嘅設定，存完再開都唔會唔見嘢。",
+      "why": "The first version of the editor left most of the card's options in YAML, so a styled tabbed card still had to be edited by hand.",
+      "try": [
+        "Turn on Icon above label for all tabs. The preview puts each icon over its name.",
+        "Pick the Kitchen tab and set its Icon above label to Off. Only that tab changes.",
+        "Type a selected tab color, then clear it again. An empty field leaves the YAML."
+      ],
+      "sha": ["72cd0478f"],
+      "demo": "demos/587/tabbed-card-full-editor.html"
+    },
+    {
+      "id": "tabbed-card-editor-not-blank",
+      "title": "The built-in editor opens even when the real tabbed card is installed",
+      "areas": ["interface"],
+      "what": "The community tabbed card (v0.3.3) does define an editor of its own, but in this interface that editor paints an empty Config pane. The earlier fix only stepped in when the card had no editor at all, so with the real card installed the pane stayed blank. The card editor now recognises the tabbed card type before it asks the card for an editor, so the built-in editor always opens, and it no longer waits on the card's lookup.",
+      "what_yue": "社群分頁卡 v0.3.3 其實有自己嘅編輯器，但喺呢個介面入面，佢喺「設定」嗰格乜都畫唔出。之前嘅修正只係喺張卡完全冇編輯器嗰陣先頂上，所以真係裝咗張卡，嗰格照樣空白。而家卡片編輯器一認出係分頁卡，就直接用內置編輯器，唔會再問張卡攞佢自己嗰個，亦唔使等張卡查完先開。",
+      "why": "Anyone who had installed the real card still saw an empty pane after build 579 and could only change the card in YAML.",
+      "try": [
+        "Leave Build 587 chosen and the card file installed, then press Edit the card. The built-in editor opens.",
+        "Choose Build 579 and press Edit the card again. The Config pane stays empty.",
+        "Turn off The tabbed card file is installed. Both builds now open the built-in editor."
+      ],
+      "sha": ["3f8da96e7"],
+      "demo": "demos/587/tabbed-card-editor-not-blank.html"
+    }
+  ],
+  "other": [
+    { "title": "Point the handoff at the newest release run instead of a run number that a later push had already replaced", "sha": ["8fa5860e9"] },
+    { "title": "Update the continuation handoff for 1 December", "sha": ["ab2434e5c"] }
+  ],
+  "design": { "name": "Terminal", "name_yue": "綠幕終端機" }
+}

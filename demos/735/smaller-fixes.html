@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: smaller fixes you will notice</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.h2 { font-size: 18px; line-height: 24px; font-weight: 500; }
+.sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.toast { background: var(--on); color: var(--surf); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.toast button { color: var(--surf); border-color: var(--surf); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; }
+.tile { background: var(--sl1); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+.tile b { font-size: 28px; line-height: 34px; }
+.foot { border-top: 1px solid var(--outv); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--onv); }
+.tip { display: flex; align-items: center; gap: 8px; justify-content: space-between; background: var(--sl2); border-radius: 12px; padding: 4px 4px 4px 12px; color: var(--on); }
+.icontile { width: 48px; height: 48px; border-radius: 12px; background: var(--sl3); display: grid; place-items: center; flex: none; font-weight: 700; color: var(--on); }
+.puzzle { width: 24px; height: 24px; border-radius: 4px; border: 3px solid var(--onv); position: relative; }
+.puzzle::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; border: 3px solid var(--onv); background: var(--sl3); top: -8px; left: 5px; }
+.dlg { border: 2px solid var(--outv); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="smaller-fixes">
+  <h1>Smaller fixes you will notice</h1>
+  <p class="muted">Choose a fix, then try it: each panel works the way build 735 does.</p>
+
+  <div class="row" role="group" aria-label="Which fix to try" id="picks">
+    <button type="button" class="chip" data-p="printer" aria-pressed="true">Printer card</button>
+    <button type="button" class="chip" data-p="dialog" aria-pressed="false">Dialog</button>
+    <button type="button" class="chip" data-p="reminder" aria-pressed="false">Reminder</button>
+    <button type="button" class="chip" data-p="footer" aria-pressed="false">Footer tip</button>
+    <button type="button" class="chip" data-p="tiles" aria-pressed="false">Backups tile</button>
+    <button type="button" class="chip" data-p="icons" aria-pressed="false">Brand icon</button>
+  </div>
+
+  <section class="card stack" data-panel="printer" aria-labelledby="pr-h">
+    <h2 id="pr-h" class="h2">3D printer controls: P1S</h2>
+    <label class="field" for="bstate">State Home Assistant reports for the buttons<select id="bstate">
+      <option value="unknown">Unknown (never pressed)</option><option value="available">Pressed before</option><option value="unavailable">Unavailable</option>
+    </select></label>
+    <p id="pstate" class="state"></p>
+    <div class="row">
+      <button type="button" class="filled" id="pause">Pause</button>
+      <button type="button" id="resume">Resume</button>
+      <button type="button" id="stop">Stop</button>
+    </div>
+  </section>
+
+  <section class="card stack" data-panel="dialog" aria-labelledby="dg-h" hidden>
+    <h2 id="dg-h" class="h2">Inside a dialog: Create automation</h2>
+    <p class="small muted">Make a few changes. The dialog covers the page, so its own tools show Recent changes.</p>
+    <div class="row">
+      <button type="button" data-chg="pin-map">Pin the Map tab</button>
+      <button type="button" data-chg="pin-energy">Pin the Energy tab</button>
+      <button type="button" data-chg="density">Make lists compact</button>
+      <button type="button" data-chg="spacing">Wider letter spacing</button>
+    </div>
+    <label class="sw" for="dlock"><span>Lock this dialog</span><input type="checkbox" class="switch" role="switch" id="dlock"></label>
+    <div class="card tonal stack dlg">
+      <h3 class="h2">Dialog tools: Recent changes</h3>
+      <ul class="list" id="recent"></ul>
+    </div>
+    <p class="small" id="dsettings"></p>
+  </section>
+
+  <section class="card stack" data-panel="reminder" aria-labelledby="rm-h" hidden>
+    <h2 id="rm-h" class="h2">Did you clean the mess yet?</h2>
+    <label class="sw" for="ron"><span>Reminder on</span><input type="checkbox" class="switch" role="switch" id="ron" checked></label>
+    <label class="field" for="rint">Remind me every<select id="rint"><option value="3">3 hours</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option></select></label>
+    <label class="sw" for="quiet"><span>Quiet hours now</span><input type="checkbox" class="switch" role="switch" id="quiet"></label>
+    <p class="small muted">Pretend time: <span class="mono" id="rclock"></span></p>
+    <div class="row"><button type="button" class="filled" id="rpass">Let 3 hours pass</button></div>
+    <div class="toast" id="toast" hidden>
+      <p>Did you clean the mess yet? It has been <span id="since"></span> since the last reminder.</p>
+      <div class="row">
+        <button type="button" id="cleaned">Cleaned</button>
+        <button type="button" id="later">Remind me in 3 hours</button>
+        <button type="button" id="roff">Turn off</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card stack" data-panel="footer" aria-labelledby="ft-h" hidden>
+    <h2 id="ft-h" class="h2">Page footer</h2>
+    <div class="row"><button type="button" id="otherpage">Open another page</button></div>
+    <p class="small muted">Page shown: <span id="fpage">Overview</span></p>
+    <div class="foot">
+      <span>Version 2026.12.2.735. Language: English.</span>
+      <div class="tip" id="tip"><span>Right-click any element for its tools.</span><button type="button" class="icon" id="tipx" aria-label="Close the tip">X</button></div>
+      <span id="tiphelp" hidden>The same guidance stays in the Help panel.</span>
+    </div>
+  </section>
+
+  <section class="card stack" data-panel="tiles" aria-labelledby="tl-h" hidden>
+    <h2 id="tl-h" class="h2">Settings home</h2>
+    <label class="sw" for="hasbk"><span>Backup integration set up</span><input type="checkbox" class="switch" role="switch" id="hasbk" checked></label>
+    <div class="row"><button type="button" class="filled" id="read">Load the settings home</button></div>
+    <div class="tiles">
+      <div class="tile"><b>24</b><span>Devices</span></div>
+      <div class="tile"><b>12</b><span>Automations</span></div>
+      <div class="tile" id="bktile"><span>Backups</span></div>
+    </div>
+  </section>
+
+  <section class="card stack" data-panel="icons" aria-labelledby="ic-h" hidden>
+    <h2 id="ic-h" class="h2">Repairs</h2>
+    <ul class="list">
+      <li><span class="icontile" aria-hidden="true">HA</span><span>Home Assistant Core: an update is waiting</span></li>
+      <li><span class="icontile" aria-hidden="true"><span class="puzzle"></span></span><span>Printer door: printer moved to a new address and reconnected. This integration has no brand image, so a plain icon shows instead of a broken picture.</span></li>
+    </ul>
+  </section>
+
+  <p class="note" id="status" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var panel, print, settings, recent, rt, last, next, page;
+  var NAMES = { "pin-map": "Pinned the Map tab", "pin-energy": "Pinned the Energy tab", density: "Lists set to compact", spacing: "Wider letter spacing on" };
+
+  function init() {
+    panel = "printer"; print = "Printing, 42%";
+    $("bstate").value = "unknown";
+    settings = { "pin-map": false, "pin-energy": false, density: false, spacing: false };
+    recent = []; $("dlock").checked = false;
+    rt = 9 * 60; last = 9 * 60; next = 12 * 60; $("ron").checked = true; $("rint").value = "3"; $("quiet").checked = false; $("toast").hidden = true;
+    page = 0; $("tip").hidden = false; $("tiphelp").hidden = true; $("fpage").textContent = "Overview";
+    $("hasbk").checked = true; $("bktile").innerHTML = "<span>Backups</span>";
+  }
+  function say(m) { $("status").textContent = m; }
+  function hm(m) { m = ((m % 1440) + 1440) % 1440; var h = Math.floor(m / 60), n = m % 60; return (h < 10 ? "0" : "") + h + ":" + (n < 10 ? "0" : "") + n; }
+
+  function render() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-p]"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-p") === panel)); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-panel]"), function (s) { s.hidden = s.getAttribute("data-panel") !== panel; });
+    var un = $("bstate").value === "unavailable";
+    $("pstate").textContent = "Print: " + print + ".";
+    $("pause").disabled = un || print.indexOf("Printing") !== 0;
+    $("resume").disabled = un || print !== "Paused";
+    $("stop").disabled = un || print === "Stopped";
+    var ul = $("recent"); ul.innerHTML = "";
+    if (!recent.length) { var e = document.createElement("li"); e.textContent = "No changes to put back."; ul.appendChild(e); }
+    recent.slice(0, 5).forEach(function (r, i) {
+      var li = document.createElement("li");
+      var s = document.createElement("span"); s.textContent = r.label; s.style.flex = "1 1 auto";
+      var b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.setAttribute("aria-label", "Undo: " + r.label);
+      b.addEventListener("click", function () {
+        if ($("dlock").checked) { say("Undo is refused while the dialog is locked."); return; }
+        settings[r.key] = r.was; recent.splice(i, 1); render(); say("Put back: " + r.label + ".");
+      });
+      li.appendChild(s); li.appendChild(b); ul.appendChild(li);
+    });
+    var on = Object.keys(settings).filter(function (k) { return settings[k]; }).map(function (k) { return NAMES[k]; });
+    $("dsettings").textContent = "Now: " + (on.length ? on.join(", ") : "nothing changed") + ".";
+    $("rclock").textContent = hm(rt);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-p]"), function (b) {
+    b.addEventListener("click", function () { panel = b.getAttribute("data-p"); render(); say(b.textContent + " is shown."); });
+  });
+  $("bstate").addEventListener("change", function () { render(); say($("bstate").value === "unavailable" ? "Unavailable buttons cannot be pressed." : "The buttons can be pressed, even if they were never pressed before."); });
+  $("pause").addEventListener("click", function () { print = "Paused"; render(); say("The print is paused."); });
+  $("resume").addEventListener("click", function () { print = "Printing, 42%"; render(); say("The print goes on."); });
+  $("stop").addEventListener("click", function () { print = "Stopped"; render(); say("The print is stopped."); });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-chg]"), function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-chg");
+      if (settings[k]) { say(NAMES[k] + " already."); return; }
+      recent.unshift({ key: k, was: settings[k], label: NAMES[k] }); settings[k] = true;
+      render(); say(NAMES[k] + ". It is listed in Recent changes.");
+    });
+  });
+
+  function tryRemind() {
+    if (!$("ron").checked) return;
+    if ($("quiet").checked) { say("Quiet hours: the reminder is skipped."); return; }
+    if (rt >= next) {
+      $("since").textContent = ((rt - last) / 60) + " hours";
+      $("toast").hidden = false; last = rt;
+      say("Reminder shown, with Cleaned, Remind me in 3 hours and Turn off.");
+    } else say("No reminder yet: the interval has not passed since " + hm(last) + ".");
+  }
+  $("rpass").addEventListener("click", function () { rt += 180; render(); tryRemind(); });
+  $("rint").addEventListener("change", function () { next = last + (+$("rint").value) * 60; say("Remind me every " + $("rint").value + " hours."); });
+  $("cleaned").addEventListener("click", function () { $("toast").hidden = true; next = rt + (+$("rint").value) * 60; say("Marked as cleaned. Next reminder at " + hm(next) + " at the earliest."); });
+  $("later").addEventListener("click", function () { $("toast").hidden = true; next = rt + 180; say("You will be reminded at " + hm(next) + "."); });
+  $("roff").addEventListener("click", function () { $("toast").hidden = true; $("ron").checked = false; say("The reminder is turned off."); });
+  $("ron").addEventListener("change", function () { if ($("ron").checked) next = rt + (+$("rint").value) * 60; say($("ron").checked ? "The reminder is on." : "The reminder is off."); });
+
+  $("tipx").addEventListener("click", function () { $("tip").hidden = true; $("tiphelp").hidden = false; $("otherpage").focus(); say("The tip is closed and stays hidden on every page."); });
+  $("otherpage").addEventListener("click", function () {
+    var pages = ["Overview", "Map", "Energy", "Settings"]; page = (page + 1) % pages.length; $("fpage").textContent = pages[page];
+    say(pages[page] + " is shown. The tip is " + ($("tip").hidden ? "still hidden." : "shown."));
+  });
+
+  $("read").addEventListener("click", function () {
+    var t = $("bktile"); t.innerHTML = "";
+    if ($("hasbk").checked) { var b = document.createElement("b"); b.textContent = "7"; t.appendChild(b); }
+    var s = document.createElement("span"); s.textContent = "Backups"; t.appendChild(s);
+    say($("hasbk").checked ? "The Backups tile shows 7 backups." : "Without the backup integration, the tile looks as before.");
+  });
+
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { init(); render(); say("The demo is back at its first state."); });
+  init(); render(); say("Printer card is shown. The buttons report unknown because they were never pressed.");
+})();
+</script>
+</body>
+</html>

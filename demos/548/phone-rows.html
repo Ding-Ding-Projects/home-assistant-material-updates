@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: phone row buttons stay together</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.phone { border: 2px solid var(--out); border-radius: 24px; padding: 8px 12px; margin-inline: auto; width: 100%; background: var(--sl0); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li { border-top: 1px solid var(--outv); padding: 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rows > li:first-child { border-top: none; }
+.rows .name { flex: 1 1 150px; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.rows.old > li { justify-content: space-between; }
+.rows.new .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; justify-content: flex-end; }
+.rows button { padding: 0 14px; }
+input[type="range"] { width: 100%; min-height: 48px; accent-color: var(--p); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="phone-rows">
+  <h1>Phone row buttons stay together</h1>
+  <p class="muted">Pick a build and make the pretend phone narrower or wider, then look at where the buttons after each name land.</p>
+
+  <div class="row" role="group" aria-label="Build">
+    <button type="button" class="chip" data-build="547" aria-pressed="false">Build 547</button>
+    <button type="button" class="chip" data-build="548" aria-pressed="true">Build 548</button>
+  </div>
+  <label class="field">Phone width: <span id="w-val"></span>
+    <input type="range" id="width" min="280" max="600" step="10">
+  </label>
+
+  <div class="phone" id="phone">
+    <ul class="rows" id="rows"></ul>
+  </div>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var ROWS = [
+    { name: "Motion light in the hall", btns: ["Use", "Details"] },
+    { name: "Turn off everything at bedtime", btns: ["Use", "Details", "Share"] },
+    { name: "Notify when the washer is done", btns: ["Use", "Details"] }
+  ];
+  var build;
+  var $ = function (id) { return document.getElementById(id); };
+  var width = $("width"), live = $("live");
+
+  function render() {
+    document.querySelectorAll("[data-build]").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.build) === build)); });
+    var ul = $("rows"); ul.className = "rows " + (build === 547 ? "old" : "new"); ul.innerHTML = "";
+    ROWS.forEach(function (r) {
+      var li = document.createElement("li");
+      var n = document.createElement("span"); n.className = "name"; n.textContent = r.name; li.appendChild(n);
+      var host = li;
+      if (build === 548) { host = document.createElement("span"); host.className = "btns"; li.appendChild(host); }
+      r.btns.forEach(function (t) { var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.setAttribute("aria-label", t + ", " + r.name); b.addEventListener("click", function () { live.textContent = t + " pressed for " + r.name + "."; }); host.appendChild(b); });
+      ul.appendChild(li);
+    });
+    $("phone").style.maxWidth = width.value + "px";
+    $("w-val").textContent = width.value + " pixels";
+  }
+  function report() {
+    // Count rows whose buttons are split: some sit on a different line from the others, or at the far left.
+    var split = 0;
+    document.querySelectorAll("#rows > li").forEach(function (li) {
+      var bs = li.querySelectorAll("button");
+      var tops = {}; var phoneLeft = li.getBoundingClientRect().left;
+      var leftAlone = false;
+      bs.forEach(function (b) { var r = b.getBoundingClientRect(); tops[Math.round(r.top)] = true; if (r.left - phoneLeft < 4 && bs.length > 1) leftAlone = true; });
+      if (Object.keys(tops).length > 1 || leftAlone) split += 1;
+    });
+    live.textContent = "Build " + build + " at " + width.value + " pixels: " + (split ? split + (split === 1 ? " row has its buttons" : " rows have their buttons") + " split apart." : "every row keeps its buttons together at the row end.");
+  }
+  document.querySelectorAll("[data-build]").forEach(function (b) { b.addEventListener("click", function () { build = Number(b.dataset.build); render(); report(); }); });
+  width.addEventListener("input", render);
+  width.addEventListener("change", function () { render(); report(); });
+  function reset() { build = 548; width.value = 300; render(); report(); }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+{
+  "build": 572,
+  "headline": "Restore a backup while the first start prepares, folding camera rows, 3D printer cards and SSH keys",
+  "summary": "Build 572 lets you hand over a backup on the first-start page while the system is still preparing, and the restore starts by itself once it is ready. The camera recording page folds each camera into one row with a search, the camera timeline can be dragged across the whole day, and the recorder logs every reason a camera does not record. Two new dashboard cards show and control a 3D printer. A new SSH access page lets the owner sign in to the full hosting mode with keys only.",
+  "summary_yue": "572 版開始，第一次啟動仲準備緊嗰陣，你已經可以喺個頁面交個備份落去，準備好之後佢會自己開始還原。鏡頭錄影頁將每部鏡頭摺埋做一行，仲有得搜尋；鏡頭時間線可以成日拖嚟拖去；錄影器而家會將鏡頭錄唔到嘅每個原因寫入記錄。儀表板多咗兩張新卡，用嚟睇同控制 3D 打印機。新嘅 SSH 存取頁，畀擁有人淨係用鎖匙登入完整寄存模式。",
+  "highlights": [
+    {
+      "id": "restore-while-preparing",
+      "title": "Restore a backup while the first start is preparing",
+      "areas": ["interface", "supervisor", "core"],
+      "what": "The first-start page now has Restore a backup while you wait. Choose a backup file, watch the upload with its size, speed and time left, check the backup's details and its encryption key, then press Continue and walk away. A four-step list shows preparing, restoring, starting and ready to sign in, each written as text, and the restore starts by itself once Core is installed. Until it starts you can cancel it after a confirmation. If it fails, you can try again or set up without the backup.",
+      "what_yue": "第一次啟動嘅頁面而家有「等緊嘅時候還原備份」。揀個備份檔案，睇住佢上載，有大細、速度同仲要幾耐，再核對備份資料同加密鎖匙，撳「繼續」就可以走開。頁面會列出四步：準備緊、還原緊、啟動緊、可以登入，每一步都用字寫明狀態；Core 裝好之後，還原會自己開始。未開始之前，確認一下就可以取消。如果失敗，可以再試，或者唔用備份照樣設定。",
+      "why": "Moving to a new machine used to mean waiting for the first start to finish before a backup could even be handed over.",
+      "try": [
+        "Choose the pretend backup and press Upload. Watch the size, speed and time left.",
+        "Type a wrong encryption key and press Check key, then type the pretend key garden-shed-42.",
+        "Press Continue and follow the four steps. Press Start again and choose Make the restore fail to see Try again and Set up without the backup."
+      ],
+      "sha": ["9c19843db", "5b23ba2fc", "3f62fa116", "610338889", "75b39c42a"],
+      "demo": "demos/572/restore-while-preparing.html"
+    },
+    {
+      "id": "camera-rows",
+      "title": "Camera recording folds each camera into one row, and the timeline drags across the day",
+      "areas": ["interface", "core"],
+      "what": "The camera recording page no longer unrolls every setting of every camera at once. Each camera folds into one row under its place, with its own pause button, and one search field with a count and Expand all finds cameras by name or by pattern. Rows you open stay open across the 10 second refresh and reloads. On the camera timeline, the playhead now follows your finger across the whole day while the view stays still, and a bubble shows the time, whether that moment was recorded and any event there. Letting go plays from there, or from the next recording in a gap. The recorder also logs every reason a camera does not record, once instead of over and over, with passwords masked.",
+      "what_yue": "鏡頭錄影頁唔會再一次過攤開晒每部鏡頭嘅所有設定。每部鏡頭摺埋做一行，按地方分組，有自己嘅暫停掣；一個搜尋欄，有數量同「全部展開」，可以用名或者規律搵鏡頭。你打開咗嘅行，每十秒更新或者重新載入之後都仲係打開。鏡頭時間線方面，拖嘅時候播放線會跟住你隻手指行勻成日，畫面唔會郁，旁邊有個氣泡講明幾點、嗰刻有冇錄到同有冇事件。放手就由嗰度播，如果嗰度冇錄影就由下一段開始。錄影器亦會將鏡頭錄唔到嘅每個原因寫入記錄，同一個錯唔會不停重複，密碼會遮住。",
+      "why": "With several cameras the page was a long scroll, and moving the playhead across a day took many small jumps.",
+      "try": [
+        "Type door in the search field. Only matching cameras stay, and the count updates.",
+        "Open a camera row, then press Refresh now. The row stays open.",
+        "In the timeline demo, move the playhead and read the bubble, then let go in a gap to see playback start at the next recording."
+      ],
+      "sha": ["afe3bb3b4", "0b9a7ddc9", "c5d857fef", "14b1b2aa1", "ffe6d05b5", "487361d9e", "875394caf"],
+      "demo": "demos/572/camera-rows.html",
+      "more_demos": [
+        {
+          "title": "Drag the camera timeline across the day",
+          "demo": "demos/572/camera-timeline.html",
+          "try": [
+            "Drag the playhead, or focus it and use the arrow keys. The bubble shows the time, whether it was recorded and any event.",
+            "Let go inside a recording. Playback starts there.",
+            "Let go in a gap. Playback starts at the next recording."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "printer-cards",
+      "title": "Dashboard cards for a 3D printer's status and controls",
+      "areas": ["interface"],
+      "what": "Two new built-in dashboard cards show and control a 3D printer. You set each one up by picking one printer device, and the card finds that printer's entities by itself. The status card shows the print's progress, layers and time left, the stage, any problems and the temperatures. The controls card groups every control the printer offers. Buttons follow their own availability and tell you when a call fails.",
+      "what_yue": "儀表板多咗兩張內置卡，用嚟睇同控制 3D 打印機。設定嗰陣揀一部打印機就得，卡會自己搵返嗰部打印機嘅實體。狀態卡顯示打印進度、仲有幾多層同幾耐、而家去到邊個階段、有冇問題，同埋各個溫度。控制卡將打印機有嘅控制分組排好。每個掣跟返自己可唔可以用，指令失敗會話你知。",
+      "why": "Before, a printer on the dashboard meant picking each of its many entities by hand.",
+      "try": [
+        "Pick the Workshop printer. Both cards fill in by themselves.",
+        "Press Pause, then Resume, and change the speed. The status card follows.",
+        "Pick the Garage printer, which is offline. The controls say why they cannot be used."
+      ],
+      "sha": ["5bbf20a3a", "4fe1bfddc", "99830f137"],
+      "demo": "demos/572/printer-cards.html"
+    },
+    {
+      "id": "ssh-access",
+      "title": "SSH access with keys only",
+      "areas": ["interface", "supervisor", "deploy"],
+      "what": "Settings, System, SSH access lets the owner add a public key, checked as you type. A private key is refused and cleared from the field. Keys are listed with their SHA256 fingerprints and can be removed one at a time or all at once, with Undo. In the full hosting mode, SSH accepts keys only, runs only while a key is listed and ends every session when a key is removed. The deploy assistant shows each full-mode instance's SSH port with a command you can copy.",
+      "what_yue": "「設定」、「系統」入面嘅「SSH 存取」，畀擁有人加公開鎖匙，一路打一路檢查。私人鎖匙會即刻拒絕，仲會喺欄度清走。鎖匙會連 SHA256 指紋列出嚟，可以逐條刪或者一次過全部刪，刪咗仲有得還原。完整寄存模式之下，SSH 只接受鎖匙，有鎖匙喺清單先會開，刪走一條鎖匙就會斷晒所有連線。部署助手會顯示每個完整模式實例嘅 SSH 埠，仲有條指令畀你複製。",
+      "why": "Signing in to the machine with a key is safer than a password, and pasting a private key by mistake should never keep it anywhere.",
+      "try": [
+        "Paste the pretend public key from the button and press Add key. It appears with its fingerprint.",
+        "Press Paste a private key by mistake. The field refuses it and clears.",
+        "Remove a key and press Undo. Read the copyable command for the pretend instance."
+      ],
+      "sha": ["cc12bcb2f", "773a2e7ee", "73ac391e1", "64567752e"],
+      "demo": "demos/572/ssh-access.html"
+    }
+  ],
+  "other": [
+    { "title": "The first-start page ships its licensed typeface", "sha": ["30b46fad5"] },
+    { "title": "Landing images package the matching first-start restore page", "sha": ["ad7096830"] },
+    { "title": "Camera recording tests use documentation addresses instead of a home network range", "sha": ["614cdcf64"] },
+    { "title": "The dismissal test presses the current flow menu button", "sha": ["4bfd5671b"] },
+    { "title": "Design canvases 48 to 51: camera rows, printer cards, SSH access and restore while preparing", "sha": ["f730eb76d"] },
+    { "title": "The roadmap records how the camera, printer and phone editor work was checked", "sha": ["b6b2134a2"] },
+    { "title": "The roadmap records the confirmed phone card editor problem", "sha": ["cbdb464aa"] },
+    { "title": "Handoff notes for an emergency pause, with five pieces of work on branches", "sha": ["efb508332"] },
+    { "title": "Handoff notes on where the card editor, canvases 46 and 47 and an earlier build stand", "sha": ["6e6e9c703"] }
+  ],
+  "design": { "name": "Night market", "name_yue": "夜市招牌" }
+}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: folded sections count only real choices</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+details.fold { border: 1px solid var(--outv); border-radius: 16px; background: var(--sl0); }
+details.fold > summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px; cursor: pointer; list-style: none; border-radius: 16px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::after { content: "\25BE"; color: var(--onv); }
+details.fold[open] > summary::after { content: "\25B4"; }
+details.fold > summary .grow { flex: 1 1 auto; font-weight: 500; }
+.fold-body { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.count { font-variant-numeric: tabular-nums; min-width: 44px; justify-content: center; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="folded-section-count">
+  <h1>Folded sections count only real choices</h1>
+  <p class="muted">Change the options of one tab of a pretend tabbed card and watch the counts on the folded sections.</p>
+
+  <div class="row" role="group" aria-label="Which build counts the options">
+    <button type="button" class="chip" id="b587" aria-pressed="false">Build 587</button>
+    <button type="button" class="chip" id="b591" aria-pressed="true">Build 591</button>
+  </div>
+
+  <section class="card stack" aria-labelledby="tab-h">
+    <h2 id="tab-h" class="small">Kitchen tab</h2>
+    <details class="fold" id="look">
+      <summary><span class="grow">This tab's look</span><span class="badge count" id="look-n">0/4</span></summary>
+      <div class="fold-body" id="look-body"></div>
+    </details>
+    <details class="fold" id="sizes">
+      <summary><span class="grow">Colors and size for this tab</span><span class="badge count" id="size-n">0/3</span></summary>
+      <div class="fold-body" id="size-body"></div>
+    </details>
+  </section>
+
+  <div class="note" aria-live="polite" id="out">Build 591: This tab's look, 0 of 4 set. Every dropdown follows all tabs.</div>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DEFAULT = "inherit";
+  var LOOK = [["stacked", "Icon above label"], ["minWidth", "Compact tabs"], ["isMinWidthIndicator", "Indicator only under the label"], ["isFadingIndicator", "Fade the indicator instead of sliding"]];
+  var SIZES = [["color", "Selected tab color", "#ff9800"], ["height", "Tab height", "48px"], ["label", "Label size", "14px"]];
+  var build, look, sizes;
+  var out = $("out");
+
+  LOOK.forEach(function (f) {
+    var lab = document.createElement("label"); lab.className = "field"; lab.setAttribute("for", "l-" + f[0]); lab.textContent = f[1];
+    var s = document.createElement("select"); s.id = "l-" + f[0];
+    [[DEFAULT, "Same as all tabs"], ["on", "On"], ["off", "Off"]].forEach(function (o) { var e = document.createElement("option"); e.value = o[0]; e.textContent = o[1]; s.appendChild(e); });
+    s.addEventListener("change", function () { look[f[0]] = s.value; update(f[1] + " is now " + s.options[s.selectedIndex].textContent + "."); });
+    lab.appendChild(s);
+    $("look-body").appendChild(lab);
+  });
+  SIZES.forEach(function (f) {
+    var lab = document.createElement("label"); lab.className = "field"; lab.setAttribute("for", "s-" + f[0]); lab.textContent = f[1];
+    var i = document.createElement("input"); i.type = "text"; i.id = "s-" + f[0]; i.autocomplete = "off"; i.placeholder = "For example " + f[2];
+    i.addEventListener("input", function () { sizes[f[0]] = i.value.trim(); update(f[1] + (sizes[f[0]] ? " is " + sizes[f[0]] + "." : " is empty.")); });
+    lab.appendChild(i);
+    $("size-body").appendChild(lab);
+  });
+
+  // The count as each build made it: build 587 counted any filled value,
+  // build 591 skips a value that equals the field's declared default.
+  function countLook() {
+    var n = 0;
+    LOOK.forEach(function (f) {
+      var v = look[f[0]];
+      var filled = v !== undefined && v !== "";
+      if (build === 587 ? filled : filled && v !== DEFAULT) n++;
+    });
+    return n;
+  }
+  function countSizes() {
+    var n = 0;
+    SIZES.forEach(function (f) { if (sizes[f[0]]) n++; });
+    return n;
+  }
+
+  function update(prefix) {
+    var ln = countLook(), sn = countSizes();
+    $("look-n").textContent = ln + "/4";
+    $("size-n").textContent = sn + "/3";
+    $("b587").setAttribute("aria-pressed", String(build === 587));
+    $("b591").setAttribute("aria-pressed", String(build === 591));
+    var real = LOOK.filter(function (f) { return look[f[0]] !== DEFAULT; }).length;
+    var tail = real === 0 ? " Every dropdown follows all tabs." : " " + real + " of the dropdowns " + (real === 1 ? "is" : "are") + " set for this tab.";
+    out.textContent = (prefix ? prefix + " " : "") + "Build " + build + ": This tab's look, " + ln + " of 4 set." + tail;
+  }
+
+  function setBuild(b) { build = b; update(); }
+  $("b587").addEventListener("click", function () { setBuild(587); });
+  $("b591").addEventListener("click", function () { setBuild(591); });
+
+  function reset() {
+    build = 591;
+    look = {}; sizes = {};
+    LOOK.forEach(function (f) { look[f[0]] = DEFAULT; $("l-" + f[0]).value = DEFAULT; });
+    SIZES.forEach(function (f) { sizes[f[0]] = ""; $("s-" + f[0]).value = ""; });
+    $("look").open = false; $("sizes").open = false;
+    update();
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

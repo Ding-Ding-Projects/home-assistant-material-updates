@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: video recordings in backups</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.h2 { font-size: 18px; line-height: 24px; font-weight: 500; }
+.sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-top: 1px solid var(--outv); }
+.sw:first-of-type { border-top: 0; }
+.sw span { min-width: 0; overflow-wrap: anywhere; }
+.opt { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.opt input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--p); }
+.sub { padding-inline-start: 16px; border-inline-start: 3px solid var(--pc); display: flex; flex-direction: column; gap: 4px; }
+.size { font-size: 28px; line-height: 36px; font-weight: 600; }
+.seg { display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: var(--sl4); }
+.seg i { display: block; height: 100%; }
+.seg .s0 { background: var(--p); }
+.seg .s1 { background: var(--green); }
+.seg .s2 { background: var(--amber); }
+.seg .s3 { background: var(--err); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-inline-end: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="video-recordings-backups">
+  <h1>Video recordings in backups</h1>
+  <p class="muted">Choose what the backup takes, watch the size and contents change, then restore it and see which recordings stay.</p>
+
+  <section class="card stack" aria-labelledby="d-h">
+    <h2 id="d-h" class="h2">Backup data</h2>
+    <div>
+      <label class="sw" for="s-ha"><span>Home Assistant settings</span><input type="checkbox" class="switch" role="switch" id="s-ha" checked></label>
+      <label class="sw" for="s-media"><span>Media (your own photos and videos)</span><input type="checkbox" class="switch" role="switch" id="s-media" checked></label>
+      <label class="sw" for="s-share"><span>Share</span><input type="checkbox" class="switch" role="switch" id="s-share"></label>
+      <label class="sw" for="s-video"><span>Video recordings</span><input type="checkbox" class="switch" role="switch" id="s-video"></label>
+    </div>
+    <div class="sub" id="vopts" hidden>
+      <div role="radiogroup" aria-label="Which cameras" class="row">
+        <label class="opt" for="all"><input type="radio" name="which" id="all" value="all" checked> All cameras</label>
+        <label class="opt" for="chosen"><input type="radio" name="which" id="chosen" value="chosen"> Chosen cameras</label>
+      </div>
+      <div id="camlist"></div>
+    </div>
+    <p class="small muted">Estimated size</p>
+    <p class="size" id="size" aria-live="polite"></p>
+    <div class="seg" id="seg" aria-hidden="true"></div>
+    <div class="key" id="key"></div>
+    <p class="small muted">This backup holds:</p>
+    <ul class="list" id="holds"></ul>
+    <div class="row"><button type="button" class="filled" id="restore">Restore this backup</button></div>
+  </section>
+
+  <section class="card stack" id="after" aria-labelledby="a-h" hidden>
+    <h2 id="a-h" class="h2" tabindex="-1">After the restore</h2>
+    <ul class="list" id="result"></ul>
+  </section>
+
+  <p class="note" id="status" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CAMS = [
+    { id: "drive", name: "Driveway", where: "Media", gb: 8.4 },
+    { id: "garden", name: "Garden", where: "Share", gb: 3.1 },
+    { id: "hall", name: "Hall", where: "settings", gb: 1.6 }
+  ];
+  var OWN_MEDIA = 6.0, SHARE = 0.8, SETTINGS = 1.2;
+  var chosen;
+
+  function init() {
+    $("s-ha").checked = true; $("s-media").checked = true; $("s-share").checked = false; $("s-video").checked = false;
+    $("all").checked = true; chosen = { drive: true, garden: false, hall: true };
+    $("after").hidden = true;
+  }
+  function say(m) { $("status").textContent = m; }
+  function takes(c) { return $("s-video").checked && ($("all").checked || chosen[c.id]); }
+  function mk(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+
+  function plan() {
+    var parts = [], holds = [];
+    var ha = $("s-ha").checked, media = $("s-media").checked, share = $("s-share").checked;
+    if (ha) { parts.push(["Home Assistant settings", SETTINGS, 0]); holds.push("Home Assistant settings" + (takes(CAMS[2]) ? ", with the Hall recordings" : ", without the camera recordings saved there")); }
+    else if (takes(CAMS[2])) { parts.push(["Hall recordings", CAMS[2].gb, 3]); }
+    if (ha && takes(CAMS[2])) parts.push(["Hall recordings", CAMS[2].gb, 3]);
+    if (media) { parts.push(["Media", OWN_MEDIA, 1]); }
+    if (takes(CAMS[0])) { parts.push(["Driveway recordings", CAMS[0].gb, 2]); }
+    if (media) holds.push(takes(CAMS[0]) ? "Media, with the Driveway recordings" : "Media, without the camera recordings");
+    else if (takes(CAMS[0])) holds.push("Video recordings from Media (no other files from Media)");
+    if (share) { parts.push(["Share", SHARE, 1]); }
+    if (takes(CAMS[1])) { parts.push(["Garden recordings", CAMS[1].gb, 2]); }
+    if (share) holds.push(takes(CAMS[1]) ? "Share, with the Garden recordings" : "Share, without the camera recordings");
+    else if (takes(CAMS[1])) holds.push("Video recordings from Share");
+    if (!ha && takes(CAMS[2])) holds.push("Hall recordings from the settings folder");
+    return { parts: parts, holds: holds };
+  }
+
+  function render() {
+    $("vopts").hidden = !$("s-video").checked;
+    var cl = $("camlist"); cl.innerHTML = "";
+    CAMS.forEach(function (c) {
+      var l = mk("label", "opt"); l.setAttribute("for", "c-" + c.id);
+      var i = document.createElement("input"); i.type = "checkbox"; i.id = "c-" + c.id; i.checked = $("all").checked || chosen[c.id]; i.disabled = $("all").checked;
+      i.addEventListener("change", function () { chosen[c.id] = i.checked; say((i.checked ? "Added " : "Left out ") + c.name + "."); render(); });
+      l.appendChild(i);
+      l.appendChild(mk("span", "", c.name + ", " + c.gb.toFixed(1) + " GB" + (c.where === "settings" ? ". Saved with the Home Assistant settings" : ", in " + c.where)));
+      cl.appendChild(l);
+    });
+    var p = plan(), total = 0;
+    p.parts.forEach(function (x) { total += x[1]; });
+    $("size").textContent = total.toFixed(1) + " GB";
+    var seg = $("seg"), key = $("key"); seg.innerHTML = ""; key.innerHTML = "";
+    p.parts.forEach(function (x) {
+      var i = mk("i", "s" + x[2]); i.style.width = (total ? x[1] / total * 100 : 0) + "%"; seg.appendChild(i);
+      var k = mk("span"); k.appendChild(mk("i", "s" + x[2])); k.lastChild.style.background = getComputedStyle(i).backgroundColor;
+      k.appendChild(document.createTextNode(x[0] + " " + x[1].toFixed(1) + " GB")); key.appendChild(k);
+    });
+    var h = $("holds"); h.innerHTML = "";
+    if (!p.holds.length) h.appendChild(mk("li", "", "Nothing. Turn on at least one part."));
+    p.holds.forEach(function (x) { h.appendChild(mk("li", "", x)); });
+    $("restore").disabled = !p.holds.length;
+  }
+
+  ["s-ha", "s-media", "s-share", "s-video", "all", "chosen"].forEach(function (id) {
+    $(id).addEventListener("change", function () { $("after").hidden = true; render(); say("Backup contents updated."); });
+  });
+  $("restore").addEventListener("click", function () {
+    var r = $("result"); r.innerHTML = "";
+    var media = $("s-media").checked, share = $("s-share").checked, ha = $("s-ha").checked;
+    if (ha) r.appendChild(mk("li", "", "Home Assistant settings: replaced from the backup."));
+    if (media) r.appendChild(mk("li", "", "Media: replaced from the backup."));
+    if (share) r.appendChild(mk("li", "", "Share: replaced from the backup."));
+    CAMS.forEach(function (c) {
+      r.appendChild(mk("li", "", c.name + " recordings: " + (takes(c) ? "restored from the backup." : "left out of the backup, so kept on this machine.")));
+    });
+    $("after").hidden = false; $("a-h").focus();
+    say("Pretend restore finished. Recordings the backup left out were kept, not deleted.");
+  });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { init(); render(); say("The demo is back at its first state."); });
+
+  init(); render(); say("Video recordings are off, so no camera footage goes into this backup.");
+})();
+</script>
+</body>
+</html>

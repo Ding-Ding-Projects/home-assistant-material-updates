@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the AC defender reads an hourly forecast</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.hours { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.hours li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.hours li.gap { opacity: .7; }
+.hours .t { font-family: var(--mono); }
+.hours input[type="range"] { width: 100%; min-width: 0; flex: 1 1 auto; min-height: 48px; accent-color: var(--p); }
+.hours .val { min-width: 64px; text-align: end; font-weight: 600; }
+.hours li.peak .val { color: var(--err); }
+.miss { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-size: 14px; }
+.miss input { width: 22px; height: 22px; accent-color: var(--p); }
+.verdict { font-size: 20px; font-weight: 600; }
+input[type="range"] { accent-color: var(--p); }
+@media (max-width: 420px) { .hours li { grid-template-columns: 48px minmax(0, 1fr); } .hours .miss { grid-column: 2; } }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="ac-hourly-forecast">
+  <h1>The AC defender reads an hourly forecast</h1>
+  <p class="muted">Shape the next six hours of a pretend forecast and see whether the guard may switch the air conditioning off while it is cool outside.</p>
+
+  <div class="row" role="group" aria-label="Pretend weather">
+    <button type="button" class="chip" id="p-cool">Cool all evening</button>
+    <button type="button" class="chip" id="p-warm">Cool now, warm later</button>
+  </div>
+
+  <section class="card stack" aria-labelledby="g-h">
+    <h2 id="g-h" class="small">Outdoor now and the next six hours</h2>
+    <label class="field">Outdoor now: <span id="now-v"></span>
+      <input type="range" id="now" min="10" max="30" step="1">
+    </label>
+    <ul class="hours" id="hours"></ul>
+    <p class="verdict" id="verdict"></p>
+    <p class="small muted" id="why"></p>
+  </section>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved. In this demo the guard switches off below 18 °C and only when every forecast hour stays below 20 °C.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var BELOW = 18, RESTORE = 20, START = 18;
+  var temps, missing;
+  var $ = function (id) { return document.getElementById(id); };
+  var now = $("now"), live = $("live");
+
+  function label(i) { var h = (START + i + 1) % 24; return (h < 10 ? "0" : "") + h + ":00"; }
+  function build() {
+    var ul = $("hours"); ul.innerHTML = "";
+    temps.forEach(function (v, i) {
+      var li = document.createElement("li"); li.id = "h" + i;
+      var t = document.createElement("span"); t.className = "t"; t.textContent = label(i);
+      var r = document.createElement("input"); r.type = "range"; r.min = 10; r.max = 30; r.step = 1; r.value = v;
+      r.setAttribute("aria-label", "Forecast for " + label(i));
+      var val = document.createElement("span"); val.className = "val";
+      var m = document.createElement("label"); m.className = "miss";
+      var c = document.createElement("input"); c.type = "checkbox"; c.checked = missing[i];
+      m.appendChild(c); m.appendChild(document.createTextNode("Missing"));
+      var box = document.createElement("div"); box.className = "row tight"; box.style.flexWrap = "nowrap"; box.appendChild(r); box.appendChild(val);
+      li.appendChild(t); li.appendChild(box); li.appendChild(m); ul.appendChild(li);
+      r.addEventListener("input", function () { temps[i] = Number(r.value); decide(false); });
+      r.addEventListener("change", function () { decide(true); });
+      c.addEventListener("change", function () { missing[i] = c.checked; decide(true); });
+    });
+  }
+  function decide(say) {
+    var out = Number(now.value);
+    $("now-v").textContent = out + " °C";
+    var peak = -Infinity, peakAt = -1, gaps = 0;
+    temps.forEach(function (v, i) {
+      var li = $("h" + i);
+      li.className = missing[i] ? "gap" : "";
+      li.querySelector(".val").textContent = missing[i] ? "none" : v + " °C";
+      if (missing[i]) { gaps += 1; return; }
+      if (v > peak) { peak = v; peakAt = i; }
+    });
+    var verdict, why;
+    if (out >= BELOW) { verdict = "Keeps the AC as it is"; why = "It is " + out + " °C outside, not below " + BELOW + " °C."; }
+    else if (gaps) { verdict = "Keeps the AC as it is"; why = "The forecast is missing " + gaps + (gaps === 1 ? " hour" : " hours") + ", and a forecast with gaps cannot allow a switch off."; }
+    else if (peak >= RESTORE) {
+      verdict = "Keeps the AC as it is"; why = "The forecast reaches " + peak + " °C at " + label(peakAt) + ", so it would warm up again.";
+      $("h" + peakAt).className = "peak";
+    }
+    else { verdict = "Switches the AC off"; why = "It is cool now and every hour stays below " + RESTORE + " °C, peaking at " + peak + " °C."; }
+    $("verdict").textContent = verdict;
+    $("why").textContent = why;
+    if (say) live.textContent = verdict + ". " + why;
+  }
+  function load(t, out) { temps = t.slice(); missing = t.map(function () { return false; }); now.value = out; build(); decide(true); }
+  $("p-cool").addEventListener("click", function () { load([16, 15, 15, 14, 13, 13], 16); });
+  $("p-warm").addEventListener("click", function () { load([16, 17, 19, 21, 22, 20], 16); });
+  now.addEventListener("input", function () { decide(false); });
+  now.addEventListener("change", function () { decide(true); });
+  function reset() { load([17, 16, 16, 15, 15, 14], 17); live.textContent = "Pretend forecast loaded. " + $("verdict").textContent + "."; }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

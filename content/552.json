@@ -1,0 +1,44 @@
+{
+  "build": 552,
+  "headline": "Nest doorbell clips work again, Cast outages warn once, and the AC defender reads an hourly forecast",
+  "summary": "Build 552 fixes live clips from Nest cameras: Nest refused the live request unless its parts came in a set order with a data channel, so every doorbell event ended with no clip. A Cast device that cannot connect back to Home Assistant no longer fails on every dashboard request and now warns once per outage. The AC defender now reads an hourly weather forecast instead of guessing tomorrow from today. Area, tag, Thread and state-row cards show more details, and history comparison gains quick controls.",
+  "summary_yue": "552 版執好 Nest 鏡頭嘅即時片段：之前 Nest 嫌個即時連線要求冇 data channel、次序又唔啱，唔收貨，搞到門鐘次次響完都冇片睇。Cast 部機連唔返 Home Assistant 嗰陣，唔會再每次開儀表板都出錯，每次斷線只會警告一次。冷氣守衛而家會睇逐個鐘頭嘅天氣預報，唔再靠今日估聽日。區域、標籤、Thread 同狀態列卡片多咗詳情，歷史比較亦加咗快捷掣。",
+  "highlights": [
+    {
+      "id": "nest-clips-cast",
+      "title": "Nest doorbell clips work again, and Cast outages warn once",
+      "areas": ["core"],
+      "what": "Nest refuses a live request unless it has a data channel and its parts come in audio, video, data order, so every doorbell event ended with no clip and the streaming program complained about an answer with no connection details. The request is now reshaped for cameras that ask for a data channel, the answer is mapped back, and an answer without its connection details is refused cleanly. Separately, a Cast device that could not connect back to Home Assistant failed on every dashboard request and kept a dead connection that retried on every reconnect, which one home's log counted over two thousand times. It now drops that connection and warns once per outage.",
+      "what_yue": "Nest 收到即時連線要求，如果冇 data channel，或者次序唔係音訊、影像、資料，就唔收貨，所以每次門鐘響完都冇片，串流程式仲投訴個回覆冇連線資料。而家遇到要 data channel 嘅鏡頭，會先將個要求執靚先送出，回覆再還原返；冇連線資料嘅回覆就乾淨咁拒收。另外，Cast 部機連唔返 Home Assistant 嗰陣，之前每次叫佢開儀表板都會出錯，仲留低條死咗嘅連線，次次重新連線都再試，有屋企嘅 log 數到二千幾次。而家即刻放手，每次斷線只警告一次。",
+      "why": "A doorbell that never leaves a clip, and a log buried under the same error, both hide what is really happening at home.",
+      "try": [
+        "Choose Build 548 and press Ring the doorbell. Nest refuses and no clip is saved.",
+        "Choose Build 552 and ring again. The request is put in order and a clip is saved.",
+        "In the Cast part, press Ask for the dashboard and The network reconnects a few times in each build, and compare the log lines."
+      ],
+      "sha": ["002e5d33c"],
+      "demo": "demos/552/nest-clips-cast.html"
+    },
+    {
+      "id": "ac-hourly-forecast",
+      "title": "The AC defender reads an hourly forecast",
+      "areas": ["core", "interface"],
+      "what": "The AC defender now reads an hourly weather forecast, so its energy guard no longer guesses tomorrow from today. The guard that switches the air conditioning off while it is cool outside checks each hour ahead, and a forecast with missing hours does not let it switch off. Area, tag, Thread and state-row cards gain more details, and when History shows a single entity, its quick controls appear beside the comparison.",
+      "what_yue": "冷氣守衛而家識讀逐個鐘頭嘅天氣預報，節能把關唔使再靠今日估聽日。出面涼嗰陣負責熄冷氣嘅把關，會逐個鐘頭睇預報，預報有鐘頭缺咗就唔會熄。區域、標籤、Thread 同狀態列卡片多咗詳情；歷史頁淨係睇一個實體嗰陣，旁邊仲會有佢嘅快捷掣。",
+      "why": "Judging the coming hours by today's weather could switch the air conditioning off shortly before it warms up again.",
+      "try": [
+        "Press Cool all evening. The guard may switch the air conditioning off.",
+        "Press Cool now, warm later. The forecast peak keeps the air conditioning as it is.",
+        "Tick Missing on any hour. A forecast with gaps never allows a switch off."
+      ],
+      "sha": ["1659f312f"],
+      "demo": "demos/552/ac-hourly-forecast.html"
+    }
+  ],
+  "other": [
+    { "title": "Recorded the Cast and Nest fixes, and what still needs testing on real devices, in the handoff notes", "sha": ["39eefc929"] },
+    { "title": "Kept the history quick-controls work from a side branch so nothing is lost", "sha": ["7b6e49770"] },
+    { "title": "Closeout note: build 548 is published but its browser check gave no verdict", "sha": ["e86e70e1c"] }
+  ],
+  "design": { "name": "Pastel candy", "name_yue": "粉彩糖果" }
+}

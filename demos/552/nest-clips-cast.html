@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: Nest doorbell clips and a quieter Cast log</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.chk { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.chk input { width: 24px; height: 24px; accent-color: var(--p); }
+.log { font-family: var(--mono); font-size: 13px; line-height: 18px; max-height: 180px; overflow: auto; background: var(--sl2); border-radius: 12px; padding: 8px 12px; margin: 0; list-style: none; }
+.log li { padding: 2px 0; overflow-wrap: anywhere; }
+.bignum { font-size: 28px; font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="nest-clips-cast">
+  <h1>Nest doorbell clips and a quieter Cast log</h1>
+  <p class="muted">Pick a build, ring the pretend doorbell and see whether a clip is saved, then cut a Cast device's connection and count the log lines.</p>
+
+  <div class="row" role="group" aria-label="Build">
+    <button type="button" class="chip" data-build="548" aria-pressed="false">Build 548</button>
+    <button type="button" class="chip" data-build="552" aria-pressed="true">Build 552</button>
+  </div>
+
+  <section class="card stack" aria-labelledby="n-h">
+    <h2 id="n-h" class="small">Front door: Nest doorbell</h2>
+    <label class="chk"><input type="checkbox" id="noice"> The answer comes back without its connection details</label>
+    <div class="row"><button type="button" class="filled" id="ring">Ring the doorbell</button></div>
+    <div><span class="small muted">Live request sent to Nest</span><div class="parts" id="parts"></div></div>
+    <p id="nest-out"></p>
+    <p class="small muted">Clips saved: <b id="clips">0</b></p>
+  </section>
+
+  <section class="card stack" aria-labelledby="c-h">
+    <h2 id="c-h" class="small">Living room: Cast display</h2>
+    <label class="chk"><input type="checkbox" id="reach"> The Cast display can connect back to Home Assistant</label>
+    <div class="row">
+      <button type="button" class="tonal" id="dash">Ask for the dashboard</button>
+      <button type="button" id="recon">The network reconnects</button>
+    </div>
+    <p><span class="bignum" id="lines">0</span> <span class="muted">log lines</span></p>
+    <ol class="log" id="log" aria-label="Home log"></ol>
+  </section>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var build, clips, lines, deadController, warned, logRows;
+  var $ = function (id) { return document.getElementById(id); };
+  var live = $("live"), noice = $("noice"), reach = $("reach");
+
+  function chips(list) {
+    var el = $("parts"); el.innerHTML = "";
+    list.forEach(function (t) { var b = document.createElement("span"); b.className = "badge"; b.textContent = t; el.appendChild(b); });
+  }
+  function log(text) { lines += 1; logRows.unshift(text); }
+  function renderLog() {
+    $("lines").textContent = lines;
+    var ol = $("log"); ol.innerHTML = "";
+    logRows.slice(0, 30).forEach(function (r) { var li = document.createElement("li"); li.textContent = r; ol.appendChild(li); });
+    if (!logRows.length) { var e = document.createElement("li"); e.textContent = "Nothing logged."; ol.appendChild(e); }
+  }
+  function sync() {
+    document.querySelectorAll("[data-build]").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.build) === build)); });
+  }
+  $("ring").addEventListener("click", function () {
+    var out;
+    if (build === 548) {
+      chips(["audio", "video"]);
+      out = noice.checked
+        ? "Nest refused the request. The streaming program also complained about an answer with no connection details. No clip."
+        : "Nest refused the request: it wants audio, video, data, in that order. No clip.";
+    } else {
+      chips(["audio", "video", "data"]);
+      if (noice.checked) out = "The request was put in order, but the answer had no connection details, so it was refused cleanly. No clip this time.";
+      else { clips += 1; out = "The request was put in order, Nest answered, and the answer was mapped back. Clip saved."; }
+    }
+    $("nest-out").textContent = out;
+    $("clips").textContent = clips;
+    live.textContent = "Doorbell, build " + build + ": " + out;
+  });
+  $("dash").addEventListener("click", function () {
+    if (reach.checked) { log("Dashboard shown on the Cast display."); live.textContent = "The dashboard opened."; renderLog(); return; }
+    if (build === 548) {
+      log("Error: the Cast display could not connect back. Dashboard request failed.");
+      deadController = true;
+      live.textContent = "Build 548: the request failed and an error was logged.";
+    } else {
+      var first = !warned;
+      if (first) { log("Warning: the Cast display cannot connect back to Home Assistant."); warned = true; }
+      live.textContent = first ? "Build 552: one warning for this outage." : "Build 552: no new log line. It already warned once for this outage.";
+    }
+    renderLog();
+  });
+  $("recon").addEventListener("click", function () {
+    if (build === 548 && deadController) {
+      log("Error: the dead Cast controller retried and failed again.");
+      live.textContent = "Build 548: the dead controller retried on the reconnect and logged again.";
+    } else {
+      live.textContent = build === 548 ? "Nothing to retry yet." : "Build 552: the controller was dropped, so nothing retries.";
+    }
+    renderLog();
+  });
+  reach.addEventListener("change", function () {
+    if (reach.checked) { warned = false; deadController = false; live.textContent = "The Cast display can connect again. The outage is over."; }
+    else live.textContent = "The Cast display has lost its way back. A new outage starts.";
+  });
+  document.querySelectorAll("[data-build]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      build = Number(b.dataset.build); deadController = false; warned = false; sync();
+      live.textContent = "Build " + build + " chosen.";
+    });
+  });
+  function reset() {
+    build = 552; clips = 0; lines = 0; logRows = []; deadController = false; warned = false;
+    noice.checked = false; reach.checked = false;
+    chips(["Nothing sent yet"]);
+    $("nest-out").textContent = "Ring the doorbell to start a live request.";
+    $("clips").textContent = "0";
+    sync(); renderLog();
+    live.textContent = "Build 552 chosen. The Cast display cannot connect back.";
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

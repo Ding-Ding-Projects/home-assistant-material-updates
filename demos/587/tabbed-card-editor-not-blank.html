@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the tabbed card editor no longer opens blank</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.swrow { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.dlg { border: 1px solid var(--outv); }
+.dlg-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pane { min-height: 180px; border-radius: 16px; padding: 16px; background: var(--sl2); display: flex; flex-direction: column; gap: 12px; }
+.pane.blank { background: var(--sl1); border: 1px dashed var(--out); }
+.pane.closed { align-items: flex-start; justify-content: center; color: var(--onv); }
+.tabchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.steps { margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 4px; }
+pre.yaml { margin: 0; padding: 12px; border-radius: 12px; background: var(--sl0); font-family: var(--mono); font-size: 13px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="tabbed-card-editor-not-blank">
+  <h1>The tabbed card editor no longer opens blank</h1>
+  <p class="muted">Choose a build, say whether the real tabbed card file is installed, then open the card's editor.</p>
+
+  <div class="row" role="group" aria-label="Which build opens the editor">
+    <button type="button" class="chip" id="b579" aria-pressed="false">Build 579</button>
+    <button type="button" class="chip" id="b587" aria-pressed="true">Build 587</button>
+  </div>
+  <label class="swrow" for="installed"><input type="checkbox" class="switch" role="switch" id="installed" checked><span>The tabbed card file is installed (v0.3.3)</span></label>
+  <div class="row"><button type="button" class="filled" id="edit">Edit the card</button></div>
+
+  <section class="card dlg stack" aria-labelledby="dlg-h">
+    <div class="dlg-head"><h2 id="dlg-h" class="small">Tabbed card configuration</h2><span class="badge" id="which">Config</span></div>
+    <div class="pane closed" id="pane"><p>The editor is closed. Press Edit the card.</p></div>
+    <div class="row"><button type="button" id="code" aria-pressed="false" disabled>Show code editor</button></div>
+    <pre class="yaml" id="yaml" hidden></pre>
+  </section>
+
+  <div class="note stack">
+    <strong>What the card editor did</strong>
+    <ol class="steps" id="steps"><li>Nothing yet.</li></ol>
+  </div>
+  <div class="note" aria-live="polite" id="out">Build 587 is chosen and the card file is installed.</div>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var build, installed, opened, showCode, tabs, sel;
+  var out = $("out");
+
+  function yaml() {
+    return "type: custom:tabbed-card\ntabs:\n" + tabs.map(function (t) {
+      return "  - card:\n      type: " + t.type + "\n    attributes:\n      label: " + t.label;
+    }).join("\n");
+  }
+
+  function decide() {
+    if (build === 587) return { kind: "builtin", steps: ["Saw the card type custom:tabbed-card.", "Opened the built-in tabbed card editor without asking the card for one."] };
+    if (installed) return { kind: "blank", steps: ["Waited for the card's lookup to finish.", "Asked the tabbed card for its own editor.", "The card returned its editor, so the built-in one did not step in.", "The card's editor painted nothing in the Config pane."] };
+    return { kind: "builtin", steps: ["Waited for the card's lookup to finish.", "Asked the tabbed card for its own editor.", "The card file is not loaded, so there was no editor.", "Opened the built-in tabbed card editor."] };
+  }
+
+  function render(focusId) {
+    $("b579").setAttribute("aria-pressed", String(build === 579));
+    $("b587").setAttribute("aria-pressed", String(build === 587));
+    $("installed").checked = installed;
+    var pane = $("pane");
+    pane.textContent = "";
+    pane.hidden = false;
+    var steps = $("steps");
+    steps.textContent = "";
+    $("code").disabled = !opened;
+    $("code").setAttribute("aria-pressed", String(showCode));
+    $("code").textContent = showCode ? "Show visual editor" : "Show code editor";
+    $("yaml").hidden = !(opened && showCode);
+    $("yaml").textContent = yaml();
+
+    if (!opened) {
+      pane.className = "pane closed";
+      var p = document.createElement("p"); p.textContent = "The editor is closed. Press Edit the card."; pane.appendChild(p);
+      var li = document.createElement("li"); li.textContent = "Nothing yet."; steps.appendChild(li);
+      $("which").textContent = "Config";
+      return;
+    }
+    var d = decide();
+    d.steps.forEach(function (s) { var li = document.createElement("li"); li.textContent = s; steps.appendChild(li); });
+    if (showCode) {
+      pane.hidden = true;
+      $("which").textContent = "Code editor";
+    } else {
+      pane.hidden = false;
+      $("which").textContent = "Config";
+      if (d.kind === "blank") {
+        pane.className = "pane blank";
+        pane.setAttribute("aria-label", "Config pane, empty");
+      } else {
+        pane.className = "pane";
+        pane.removeAttribute("aria-label");
+        var h = document.createElement("p"); h.className = "small muted"; h.textContent = "Built-in tabbed card editor"; pane.appendChild(h);
+        var chips = document.createElement("div"); chips.className = "tabchips"; chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Tabs of the card");
+        tabs.forEach(function (t, k) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.id = "tab-" + k;
+          b.textContent = t.label; b.setAttribute("aria-pressed", String(k === sel));
+          b.addEventListener("click", function () { sel = k; out.textContent = t.label + " is chosen in the editor."; render("tab-" + k); });
+          chips.appendChild(b);
+        });
+        pane.appendChild(chips);
+        var lab = document.createElement("label"); lab.className = "field"; lab.setAttribute("for", "lbl"); lab.textContent = "Tab label";
+        var inp = document.createElement("input"); inp.type = "text"; inp.id = "lbl"; inp.autocomplete = "off"; inp.value = tabs[sel].label;
+        inp.addEventListener("input", function () {
+          var v = inp.value.trim() || "Tab " + (sel + 1);
+          tabs[sel].label = v;
+          $("yaml").textContent = yaml();
+          var c = $("tab-" + sel); if (c) c.textContent = v;
+          out.textContent = "The tab label is now " + v + ".";
+        });
+        lab.appendChild(inp);
+        pane.appendChild(lab);
+      }
+    }
+    if (focusId && $(focusId)) $(focusId).focus();
+  }
+
+  function note() {
+    if (!opened) return;
+    var d = decide();
+    out.textContent = d.kind === "blank"
+      ? "Build " + build + ": the Config pane is empty. The card can only be changed in the code editor."
+      : "Build " + build + ": the built-in editor is open in the Config pane.";
+  }
+
+  $("b579").addEventListener("click", function () { build = 579; render(); if (opened) note(); else out.textContent = "Build 579 is chosen. Press Edit the card."; });
+  $("b587").addEventListener("click", function () { build = 587; render(); if (opened) note(); else out.textContent = "Build 587 is chosen. Press Edit the card."; });
+  $("installed").addEventListener("change", function () {
+    installed = $("installed").checked;
+    render();
+    if (opened) note(); else out.textContent = installed ? "The card file is installed." : "The card file is not installed.";
+  });
+  $("edit").addEventListener("click", function () { opened = true; showCode = false; render(); note(); });
+  $("code").addEventListener("click", function () {
+    showCode = !showCode; render("code");
+    out.textContent = showCode ? "The code editor shows the YAML." : "Back to the Config pane.";
+    if (!showCode) note();
+  });
+
+  function reset() {
+    build = 587; installed = true; opened = false; showCode = false; sel = 0;
+    tabs = [{ type: "entities", label: "Living room" }, { type: "light", label: "Kitchen" }];
+    out.textContent = "Build 587 is chosen and the card file is installed.";
+    render();
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

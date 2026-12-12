@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: a stranded run with one step left</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.ic { width: 28px; height: 28px; border-radius: 50%; flex: none; display: inline-block; }
+.ic.ring { border: 4px solid var(--outv); border-top-color: var(--p); }
+.ic.still { background: var(--sl4); border: 2px solid var(--out); }
+.list .grow { flex: 1 1 140px; min-width: 0; }
+.list > li { flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="one-step-left">
+  <h1>A stranded run with one step left</h1>
+  <p class="muted">Pick a build and see what a stranded run offers when only one step is still waiting, then use it.</p>
+
+  <div class="row" role="group" aria-label="Build">
+    <button type="button" class="chip" data-build="547" aria-pressed="false">Build 547</button>
+    <button type="button" class="chip" data-build="548" aria-pressed="true">Build 548</button>
+  </div>
+
+  <section class="card stack" aria-labelledby="s-h">
+    <div class="row"><span class="ic still" id="icon" aria-hidden="true"></span><h2 id="s-h" class="small">This run stopped before it finished</h2></div>
+    <p class="small muted" id="icon-note"></p>
+    <ul class="list" id="steps"></ul>
+    <div class="row" id="actions"></div>
+  </section>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var build, steps;
+  var $ = function (id) { return document.getElementById(id); };
+  var live = $("live");
+
+  function updateRow(i) {
+    var s = steps[i];
+    if (s.state !== "Waiting") return;
+    s.state = "Updated";
+    live.textContent = s.name + " updated, the same way its own Update button does it.";
+    render();
+  }
+  function render() {
+    document.querySelectorAll("[data-build]").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.build) === build)); });
+    $("icon").className = "ic " + (build === 547 ? "ring" : "still");
+    $("icon-note").textContent = build === 547 ? "Build 547 shows a ring here that reads as a spinner, though nothing is installing." : "Build 548 shows a still icon, because nothing is installing.";
+    var ul = $("steps"); ul.innerHTML = "";
+    steps.forEach(function (s, i) {
+      var li = document.createElement("li");
+      var g = document.createElement("div"); g.className = "grow";
+      var n = document.createElement("strong"); n.textContent = s.name;
+      var st = document.createElement("div"); st.className = "small muted"; st.textContent = s.state;
+      g.appendChild(n); g.appendChild(st); li.appendChild(g);
+      if (s.state === "Waiting") {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = "Update";
+        b.setAttribute("aria-label", "Update " + s.name);
+        b.addEventListener("click", function () { updateRow(i); });
+        li.appendChild(b);
+      }
+      ul.appendChild(li);
+    });
+    var act = $("actions"); act.innerHTML = "";
+    var waiting = steps.map(function (s, i) { return s.state === "Waiting" ? i : -1; }).filter(function (i) { return i >= 0; });
+    if (waiting.length === 1 && build === 548) {
+      var u = document.createElement("button"); u.type = "button"; u.className = "filled";
+      u.textContent = "Update " + steps[waiting[0]].name;
+      u.addEventListener("click", function () { updateRow(waiting[0]); });
+      act.appendChild(u);
+    }
+    if (waiting.length) {
+      var c = document.createElement("button"); c.type = "button"; c.textContent = "Clear this run";
+      c.addEventListener("click", function () { steps = steps.filter(function (s) { return s.state !== "Waiting"; }); live.textContent = "The run record was cleared. Nothing was updated."; render(); });
+      act.appendChild(c);
+    } else {
+      var p = document.createElement("p"); p.textContent = "Nothing is waiting any more."; act.appendChild(p);
+    }
+  }
+  document.querySelectorAll("[data-build]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      build = Number(b.dataset.build); render();
+      live.textContent = build === 547 ? "Build 547 offers only Clear this run for the last step." : "Build 548 also offers Update Matter Server.";
+    });
+  });
+  function reset() {
+    build = 548;
+    steps = [{ name: "Backup", state: "Finished" }, { name: "Core", state: "Finished" }, { name: "Matter Server", state: "Waiting" }];
+    render();
+    live.textContent = "One step is waiting: Matter Server.";
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

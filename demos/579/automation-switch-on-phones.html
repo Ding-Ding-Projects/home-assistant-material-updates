@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the on/off switch on phone automation rows</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.phone { width: 100%; max-width: 420px; margin: 0 auto; border: 1px solid var(--outv); border-radius: 28px; padding: 8px 14px; background: var(--sl0); }
+.phone-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--outv); }
+.phone-head b { font-weight: 500; font-size: 18px; }
+.alist > li { flex-wrap: wrap; }
+.arow { display: flex; align-items: center; gap: 8px; width: 100%; }
+.aname { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.aname b { font-weight: 500; overflow-wrap: anywhere; }
+.astate { font-size: 13px; color: var(--onv); }
+.astate.off { color: var(--on); font-weight: 500; }
+.swl { min-width: 56px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.swl input:disabled { opacity: .45; cursor: not-allowed; }
+.menu-btn { font-size: 22px; flex: none; }
+.amenu { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; border-radius: 16px; background: var(--sl2); }
+.amenu button { flex: 1 1 140px; }
+.tapline { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="automation-switch-on-phones">
+  <h1>The on/off switch on phone automation rows</h1>
+  <p class="muted">Turn the pretend automations on and off on a phone-sized list, then compare with the rows as they were before build 579.</p>
+
+  <div class="row" role="group" aria-label="Which build the phone rows come from">
+    <button type="button" class="chip" id="mode-old" aria-pressed="false">Before build 579</button>
+    <button type="button" class="chip" id="mode-new" aria-pressed="true">Build 579</button>
+  </div>
+
+  <section class="phone" aria-labelledby="ph-h">
+    <div class="phone-head"><b id="ph-h">Automations</b><span class="badge" id="mode-badge">Build 579</span></div>
+    <ul class="list alist" id="rows"></ul>
+  </section>
+
+  <div class="note" aria-live="polite" id="out">Each row has its switch beside the row menu.</div>
+  <p class="small muted tapline" id="taps">Taps used for the last change: none yet.</p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var START = [
+    { id: "porch", name: "Porch light at sunset", state: "on" },
+    { id: "blinds", name: "Morning blinds", state: "on" },
+    { id: "vacation", name: "Vacation lights", state: "off" },
+    { id: "garage", name: "Garage door alert", state: "unavailable" }
+  ];
+  var autos, mode, openMenu, menuTaps;
+  var rows = document.getElementById("rows");
+  var out = document.getElementById("out");
+  var taps = document.getElementById("taps");
+  var oldBtn = document.getElementById("mode-old");
+  var newBtn = document.getElementById("mode-new");
+  var badge = document.getElementById("mode-badge");
+
+  function stateWord(a) {
+    if (a.state === "unavailable") return "Unavailable";
+    return a.state === "on" ? "Enabled" : "Disabled";
+  }
+
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function render(focusKey) {
+    oldBtn.setAttribute("aria-pressed", String(mode === "old"));
+    newBtn.setAttribute("aria-pressed", String(mode === "new"));
+    badge.textContent = mode === "old" ? "Before build 579" : "Build 579";
+    rows.textContent = "";
+    autos.forEach(function (a) {
+      var li = el("li");
+      var row = el("div", { "class": "arow" });
+      var nm = el("div", { "class": "aname" });
+      nm.appendChild(el("b", {}, a.name));
+      nm.appendChild(el("span", { "class": "astate" + (a.state !== "on" ? " off" : "") }, stateWord(a)));
+      row.appendChild(nm);
+
+      if (mode === "new") {
+        var lab = el("label", { "class": "swl" });
+        var sw = el("input", { type: "checkbox", "class": "switch", role: "switch", "data-key": "sw-" + a.id,
+          "aria-label": (a.state === "on" ? "Disable " : "Enable ") + a.name });
+        sw.checked = a.state === "on";
+        sw.disabled = a.state === "unavailable";
+        sw.addEventListener("change", function () { flip(a, 1); });
+        lab.appendChild(sw);
+        row.appendChild(lab);
+      }
+
+      var mb = el("button", { type: "button", "class": "icon menu-btn", "data-key": "menu-" + a.id,
+        "aria-label": "Menu for " + a.name, "aria-expanded": String(openMenu === a.id) }, "⋮");
+      mb.addEventListener("click", function () {
+        if (openMenu === a.id) { openMenu = null; menuTaps = 0; out.textContent = "Menu closed."; }
+        else { openMenu = a.id; menuTaps = 1; out.textContent = "Menu for " + a.name + " is open."; }
+        render("menu-" + a.id);
+      });
+      row.appendChild(mb);
+      li.appendChild(row);
+
+      if (openMenu === a.id) {
+        var menu = el("div", { "class": "amenu", role: "group", "aria-label": "Menu for " + a.name });
+        var tog = el("button", { type: "button", "class": "tonal", "data-key": "tog-" + a.id },
+          a.state === "on" ? "Disable" : "Enable");
+        tog.disabled = a.state === "unavailable";
+        tog.addEventListener("click", function () { var t = menuTaps + 1; openMenu = null; flip(a, t); });
+        var cl = el("button", { type: "button", "data-key": "close-" + a.id }, "Close menu");
+        cl.addEventListener("click", function () { openMenu = null; menuTaps = 0; out.textContent = "Menu closed."; render("menu-" + a.id); });
+        menu.appendChild(tog);
+        menu.appendChild(cl);
+        li.appendChild(menu);
+      }
+      rows.appendChild(li);
+    });
+    if (focusKey) {
+      var f = rows.querySelector('[data-key="' + focusKey + '"]');
+      if (f && !f.disabled) f.focus();
+    }
+  }
+
+  function flip(a, count) {
+    if (a.state === "unavailable") return;
+    a.state = a.state === "on" ? "off" : "on";
+    menuTaps = 0;
+    var word = a.state === "on" ? "on" : "off";
+    out.textContent = a.name + " is now " + word + ". That took " + (count === 1 ? "one tap" : count + " taps") + ".";
+    taps.textContent = "Taps used for the last change: " + count + (mode === "new" ? ", with the switch on the row." : ", through the row menu.");
+    render(mode === "new" ? "sw-" + a.id : "menu-" + a.id);
+  }
+
+  function setMode(m) {
+    mode = m;
+    openMenu = null;
+    menuTaps = 0;
+    out.textContent = m === "old"
+      ? "Before build 579: phone rows show the state as text. Open a row menu to turn an automation on or off."
+      : "Build 579: each row has its switch beside the row menu.";
+    render();
+  }
+
+  function reset() {
+    autos = START.map(function (a) { return { id: a.id, name: a.name, state: a.state }; });
+    mode = "new";
+    openMenu = null;
+    menuTaps = 0;
+    out.textContent = "Each row has its switch beside the row menu.";
+    taps.textContent = "Taps used for the last change: none yet.";
+    render();
+  }
+
+  oldBtn.addEventListener("click", function () { setMode("old"); });
+  newBtn.addEventListener("click", function () { setMode("new"); });
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

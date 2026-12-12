@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the restart dialog when the Supervisor does not answer</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.sheet { border: 2px solid var(--outv); }
+.steps { margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 6px; }
+.keys { display: flex; flex-direction: column; gap: 8px; }
+.log { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.h2 { font-size: 18px; line-height: 24px; font-weight: 500; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="supervisor-not-answering">
+  <h1>When the Supervisor does not answer</h1>
+  <p class="muted">Press Restart; the pretend Supervisor stays silent, and the dialog explains what you can do.</p>
+
+  <section class="card stack" aria-labelledby="r-h">
+    <h2 id="r-h" class="h2">Restart Home Assistant</h2>
+    <div class="row">
+      <button type="button" class="filled" data-act="Restart">Restart</button>
+      <button type="button" data-act="Reboot">Reboot</button>
+      <button type="button" data-act="Shut down">Shut down</button>
+    </div>
+  </section>
+
+  <section class="card stack sheet" id="sheet" aria-labelledby="s-h" hidden>
+    <h2 id="s-h" class="h2" tabindex="-1">The Supervisor is not answering</h2>
+    <p id="s-what"></p>
+    <p class="note" id="s-poll"></p>
+    <div class="row" id="back-row" hidden><button type="button" class="filled" id="again"></button></div>
+    <h3 class="small muted">What you can do</h3>
+    <ol class="steps">
+      <li>Wait. It is asked again every 15 seconds.</li>
+      <li>Force restart the Supervisor.</li>
+      <li>Reboot the machine.</li>
+      <li>Use the restart commands at the machine's own console.</li>
+    </ol>
+    <div class="row">
+      <button type="button" class="tonal" id="force">Force restart</button>
+      <button type="button" class="tonal" id="hostreboot">Reboot the machine</button>
+      <button type="button" id="answer">Let the Supervisor answer</button>
+    </div>
+    <div class="keys card tonal" id="keys" hidden>
+      <p id="k-what"></p>
+      <p class="small muted">Administrators only. Two keys: turn the first, then the second.</p>
+      <div class="row">
+        <button type="button" id="key1">Turn the first key</button>
+        <button type="button" class="filled" id="key2" disabled>Turn the second key</button>
+        <button type="button" id="kcancel">Cancel</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="l-h">
+    <h2 id="l-h" class="h2">Log</h2>
+    <ul class="log" id="log"></ul>
+  </section>
+
+  <p class="note" id="status" aria-live="polite">Nothing has happened yet.</p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var failed, left, back, keyAct, key1, clock, logs;
+
+  function init() {
+    failed = null; left = 15; back = false; keyAct = null; key1 = false; clock = 9 * 3600 + 30 * 60; logs = [];
+    $("sheet").hidden = true; $("keys").hidden = true;
+  }
+  function t() { var p = function (x) { return (x < 10 ? "0" : "") + x; }; return p(Math.floor(clock / 3600)) + ":" + p(Math.floor(clock / 60) % 60) + ":" + p(clock % 60); }
+  function say(m) { $("status").textContent = m; }
+  function log(m) { logs.unshift(t() + " " + m); renderLog(); }
+  function renderLog() {
+    var l = $("log"); l.innerHTML = "";
+    if (!logs.length) { var e = document.createElement("li"); e.textContent = "Nothing logged yet."; l.appendChild(e); }
+    logs.forEach(function (x) { var li = document.createElement("li"); li.textContent = x; l.appendChild(li); });
+  }
+  function renderSheet() {
+    if (!failed) return;
+    $("s-what").textContent = failed + " did not go through, because the Supervisor did not answer.";
+    $("s-poll").textContent = back ? "The Supervisor is answering again." : "Asking the Supervisor again in " + left + " s.";
+    $("back-row").hidden = !back;
+    $("again").textContent = failed + " again";
+    $("answer").disabled = back;
+    $("k-what").textContent = keyAct === "force" ? "Force restart the Supervisor straight from the host, not through the Supervisor." : "Reboot the machine straight from the host, not through the Supervisor.";
+    $("key2").disabled = !key1;
+    $("key1").disabled = key1;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-act]"), function (b) {
+    b.addEventListener("click", function () {
+      failed = b.getAttribute("data-act"); left = 15; back = false; keyAct = null; key1 = false;
+      $("keys").hidden = true; $("sheet").hidden = false;
+      log(failed + " failed: the Supervisor did not answer");
+      say(failed + " failed. The sheet explains what to do.");
+      renderSheet(); $("s-h").focus();
+    });
+  });
+  $("answer").addEventListener("click", function () { back = true; say("The Supervisor answers again. You can try " + failed + " again."); renderSheet(); });
+  $("again").addEventListener("click", function () {
+    log(failed + " sent to the Supervisor, accepted");
+    say(failed + " went through.");
+    $("sheet").hidden = true; failed = null;
+  });
+  function askKeys(kind) { keyAct = kind; key1 = false; $("keys").hidden = false; renderSheet(); $("key1").focus(); say("Confirm with both keys."); }
+  $("force").addEventListener("click", function () { askKeys("force"); });
+  $("hostreboot").addEventListener("click", function () { askKeys("reboot"); });
+  $("key1").addEventListener("click", function () { key1 = true; renderSheet(); $("key2").focus(); say("First key turned. Turn the second key to go ahead."); });
+  $("kcancel").addEventListener("click", function () { keyAct = null; key1 = false; $("keys").hidden = true; say("Nothing was done."); });
+  $("key2").addEventListener("click", function () {
+    if (!key1) return;
+    if (keyAct === "force") { log("Force restart of the Supervisor by an administrator, sent to the host"); say("Force restart sent to the host. The Supervisor starts again."); back = true; }
+    else { log("Reboot of the machine by an administrator, sent to the host"); say("Reboot sent to the host."); back = true; }
+    keyAct = null; key1 = false; $("keys").hidden = true; renderSheet();
+  });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { init(); renderLog(); say("The demo is back at its first state."); });
+
+  setInterval(function () {
+    clock += 1;
+    if (failed && !back) {
+      left -= 1;
+      if (left <= 0) { left = 15; log("Asked the Supervisor again: no answer"); }
+      renderSheet();
+    }
+  }, 1000);
+  init(); renderLog();
+})();
+</script>
+</body>
+</html>

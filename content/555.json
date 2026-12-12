@@ -1,0 +1,53 @@
+{
+  "build": 555,
+  "headline": "Integrations that change name keep updating, and grow lights that tell you things",
+  "summary": "Build 555 lets the Marketplace carry an integration across a change of domain instead of telling you to uninstall it and install it again. The Grow light helper now sends alerts for growth stages, harvest, watering, the pump, dry soil and the next sowing, can let a soil moisture sensor decide when to water, and works out what the light uses and costs. Three new pieces arrive beside it: a Morning briefing helper, a Safety cutoff helper and a Printer door integration for Bambu Lab printers.",
+  "summary_yue": "555 版：整合轉咗 domain 名，市集唔會再叫你剷走重裝，會幫你一路更新落去。植物燈識主動話你知：轉階段、可以收成、要淋水、水泵開咗、泥乾咗、夠鐘再落種，全部會通知你；有泥土濕度感應器仲可以等泥乾咗先淋，又會計埋盞燈用咗幾多電、要幾多錢。另外仲新增三樣嘢：朝早簡報、安全斷電掣，同埋睇住 Bambu Lab 打印機門口嘅整合。",
+  "highlights": [
+    {
+      "id": "domain-rename",
+      "title": "Updates carry an integration across a change of domain",
+      "areas": ["core"],
+      "what": "When an integration's update moves it to a new domain, the Marketplace no longer stops at Install with advice to uninstall it and install it again. It first looks for a release that ships both the old and the new domain and installs that, so the integration can move its own entries after a restart, and then the normal update carries on. With no such release and nothing set up under the old domain, it installs the new one and tidies the old folder away. With entries still there, it raises a repair that asks before going ahead. Old folders are removed only once nothing uses them, and never when they are symbolic links or belong to another repository.",
+      "what_yue": "整合更新之後搬咗去新 domain，市集唔會再停喺「安裝」度，叫你剷走佢再裝過。佢會先搵吓有冇一個同時有新舊兩個 domain 嘅過渡版本，有就先裝嗰個，等整合重啟之後自己搬晒啲設定過去，跟住先繼續正常更新。冇過渡版本、舊 domain 又冇設定嘅話，就直接裝新嗰個，順手執走舊資料夾。如果舊嘅仲有設定，就會出個修復提示，問過你先至繼續。舊資料夾要冇嘢用緊先會剷，如果係捷徑連結或者屬於另一個 repo，就一定唔會郁。",
+      "why": "A change of domain used to end the update path, so the only way forward was to remove the integration and set it up again by hand.",
+      "try": [
+        "Choose Build 554 and press Update Proxmox VE. It stops with advice to uninstall and install again.",
+        "Choose Build 555 and try each case. Read the steps the Marketplace takes.",
+        "Choose the case with entries still set up, then answer the repair. Tick the folder options to see when the old folder is kept."
+      ],
+      "sha": ["d54339964"],
+      "demo": "demos/555/domain-rename.html"
+    },
+    {
+      "id": "grow-light-alerts",
+      "title": "Grow light alerts, soil moisture and running cost",
+      "areas": ["core", "interface"],
+      "what": "The Grow light helper now tells you when something happens: a new growth stage, harvest time, watering due, a pump run, dry soil and a reminder to sow the next batch. Alerts go to any notify action, a grow_light_alert event and a new Alerts event entity. A soil moisture sensor can put a watering off while the pot is still wet and water as soon as it dries out. Rated watts, or the plug's own power sensor, give Light energy and Light cost sensors, and a Next sowing sensor and a Sown again button round it off. Two dashboard cards show one crop, or every crop side by side. Beside it come a Morning briefing helper that sends one summary a day with weather, transit alerts, grow lights and entities you choose; a Safety cutoff helper that keeps the listed switches off after a leak or a power limit until you press Reset; and a Printer door integration that reads a Bambu Lab printer's door and print state over the printer's local MQTT connection.",
+      "what_yue": "植物燈幫手而家有嘢發生會主動通知你：轉咗生長階段、夠鐘收成、要淋水、水泵開咗、泥乾咗，同埋提你再落一轉種。通知可以經任何 notify 動作、grow_light_alert 事件同一個新嘅「Alerts」事件實體發出。有泥土濕度感應器嘅話，泥仲濕就遲啲先淋，一乾就即刻淋。用盞燈嘅額定瓦數，或者插蘇自己嘅功率感應器，就有「燈用電量」同「燈電費」感應器；再加埋「下次落種」同一個「再落種」掣。兩張儀表板卡，一張睇一盆，一張成排並排睇晒。同一時間仲新增：朝早簡報幫手，每日一份總結，講天氣、交通消息、植物燈同你揀嘅實體；安全斷電幫手，一有漏水或者用電超標就熄晒指定嘅掣，撳「重設」之前都唔會再開；仲有打印機門口整合，經 Bambu Lab 打印機本地嘅 MQTT 讀佢道門同打印狀態。",
+      "why": "Before this, you had to open the helper to find out that the plants needed something, and watering went by the calendar even when the pot was still wet.",
+      "try": [
+        "Press Next day a few times and watch the Alerts list fill.",
+        "Raise the soil moisture before watering is due. The watering is put off until the soil dries.",
+        "Change the light's watts or the price and read Light energy and Light cost."
+      ],
+      "sha": ["f06af28f8"],
+      "demo": "demos/555/grow-light-alerts.html",
+      "more_demos": [
+        {
+          "title": "Safety cutoff keeps switches off until Reset",
+          "demo": "demos/555/safety-cutoff.html",
+          "try": [
+            "Tick the leak sensor. All three listed switches go off.",
+            "Untick the leak and try to turn a switch on. It stays off.",
+            "Press Reset. The switches can be turned on again."
+          ]
+        }
+      ]
+    }
+  ],
+  "other": [
+    { "title": "Added an Alerts and costs board to the grow light design canvas", "sha": ["1c12ff8dc"] }
+  ],
+  "design": { "name": "Harbour depth", "name_yue": "維港深處" }
+}

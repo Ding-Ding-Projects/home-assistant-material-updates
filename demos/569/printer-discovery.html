@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: Printer door finds printers and follows new addresses</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.pl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pl li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; background: var(--sl2); border-radius: 16px; padding: 10px 14px; }
+.pl .who { min-width: 0; overflow-wrap: anywhere; }
+.pl .who small { display: block; color: var(--onv); font-size: 13px; }
+.log { font-family: var(--mono); font-size: 13px; background: var(--sl2); border-radius: 12px; padding: 10px 12px; min-height: 48px; overflow-wrap: anywhere; }
+.form { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--outv); border-radius: 16px; padding: 12px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="printer-discovery">
+  <h1>Printer door finds printers and follows new addresses</h1>
+  <p class="muted">Make things happen on the pretend network and watch how Printer door reacts.</p>
+
+  <div class="row">
+    <button type="button" class="filled" id="dhcp">The router gives Workshop X1 a new address</button>
+    <button type="button" id="newp">Turn on a new printer</button>
+  </div>
+
+  <section class="card stack" aria-labelledby="cfg-h">
+    <h2 id="cfg-h" class="small">Printer door: configured printers</h2>
+    <ul class="pl" id="cfg"></ul>
+  </section>
+
+  <section class="card stack" aria-labelledby="disc-h">
+    <h2 id="disc-h" class="small">Discovered</h2>
+    <ul class="pl" id="disc"></ul>
+  </section>
+
+  <section class="card stack" aria-labelledby="log-h">
+    <h2 id="log-h" class="small">Log</h2>
+    <div class="log" id="log" aria-live="polite">Listening for printer announcements.</div>
+  </section>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var NEWCOMERS = [
+    { serial: "01P00C470200877", model: "P1S", host: "192.168.1.57" },
+    { serial: "03W00X520300911", model: "A1 mini", host: "192.168.1.80" }
+  ];
+  var cfg, disc, nextNew, leaseN, recon = null;
+  var cfgEl = document.getElementById("cfg"), discEl = document.getElementById("disc"), log = document.getElementById("log");
+
+  function init() {
+    cfg = [{ name: "Workshop X1", serial: "00M09A350100421", host: "192.168.1.41", state: "Connected" }];
+    disc = []; nextNew = 0; leaseN = 0;
+  }
+  function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in (attrs || {})) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } if (text !== undefined) e.textContent = text; return e; }
+
+  function render() {
+    cfgEl.innerHTML = "";
+    cfg.forEach(function (p) {
+      var li = el("li");
+      var w = el("span", { class: "who" }, p.name);
+      w.appendChild(el("small", {}, p.host + " · serial " + p.serial));
+      li.appendChild(w);
+      li.appendChild(el("span", { class: "badge " + (p.state === "Connected" ? "good" : "") }, p.state));
+      cfgEl.appendChild(li);
+    });
+    discEl.innerHTML = "";
+    if (!disc.length) discEl.appendChild(el("li", {}, "Nothing new found."));
+    disc.forEach(function (d) {
+      var li = el("li");
+      var w = el("span", { class: "who" }, "Bambu Lab " + d.model);
+      w.appendChild(el("small", {}, d.host + " · serial " + d.serial));
+      li.appendChild(w);
+      if (!d.open) {
+        var row = el("div", { class: "row" });
+        var c = el("button", { type: "button", class: "filled" }, "Configure");
+        c.addEventListener("click", function () { d.open = true; render(); document.getElementById("n-" + d.serial).focus(); });
+        var ig = el("button", { type: "button" }, "Ignore");
+        ig.addEventListener("click", function () { disc = disc.filter(function (x) { return x !== d; }); d.ignored = true; render(); say("Bambu Lab " + d.model + " ignored. It stays hidden while discovery runs."); });
+        row.appendChild(c); row.appendChild(ig); li.appendChild(row);
+      } else {
+        var f = el("div", { class: "form" });
+        f.style.flexBasis = "100%";
+        f.appendChild(el("p", { class: "small muted" }, "The address and serial number are filled in for you."));
+        f.appendChild(el("label", { class: "field", for: "n-" + d.serial }, "Name"));
+        var n = el("input", { type: "text", id: "n-" + d.serial, autocomplete: "off" });
+        n.value = "Bambu Lab " + d.model;
+        f.appendChild(n);
+        f.appendChild(el("label", { class: "field", for: "a-" + d.serial }, "LAN access code"));
+        var a = el("input", { type: "text", id: "a-" + d.serial, autocomplete: "off", inputmode: "numeric" });
+        f.appendChild(a);
+        var err = el("p", { class: "small" });
+        f.appendChild(err);
+        var r2 = el("div", { class: "row" });
+        var s = el("button", { type: "button", class: "filled" }, "Submit");
+        s.addEventListener("click", function () {
+          if (a.value.trim() !== "12345678") { err.className = "note error small"; err.textContent = "The printer refused the access code. In this demo it is 12345678."; a.focus(); return; }
+          disc = disc.filter(function (x) { return x !== d; });
+          cfg.push({ name: n.value.trim() || ("Bambu Lab " + d.model), serial: d.serial, host: d.host, state: "Connected" });
+          render(); say((n.value.trim() || d.model) + " added at " + d.host + ".");
+        });
+        var cancel = el("button", { type: "button" }, "Cancel");
+        cancel.addEventListener("click", function () { d.open = false; render(); });
+        r2.appendChild(cancel); r2.appendChild(s); f.appendChild(r2);
+        li.appendChild(f);
+      }
+      discEl.appendChild(li);
+    });
+  }
+  function say(t) { log.textContent = t; }
+
+  document.getElementById("dhcp").addEventListener("click", function () {
+    var p = cfg[0];
+    var old = p.host;
+    leaseN += 1;
+    p.host = "192.168.1." + (100 + leaseN * 7);
+    p.state = "Reconnecting";
+    render();
+    say("Announcement from serial " + p.serial + " at " + p.host + ". Matched by serial number. Address changed from " + old + " to " + p.host + ".");
+    if (recon) clearTimeout(recon);
+    recon = setTimeout(function () { recon = null; p.state = "Connected"; render(); say("Workshop X1 reconnected at " + p.host + ". No change was needed by hand."); }, 900);
+  });
+  document.getElementById("newp").addEventListener("click", function () {
+    var d = NEWCOMERS[nextNew];
+    if (!d) { say("No other printers are switched off in this pretend house."); return; }
+    nextNew += 1;
+    var copy = { serial: d.serial, model: d.model, host: d.host, open: false };
+    disc.push(copy); render();
+    say("Announcement from an unknown serial " + d.serial + ". Offered once under Discovered.");
+  });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { if (recon) { clearTimeout(recon); recon = null; } init(); render(); say("Listening for printer announcements."); });
+  init(); render();
+})();
+</script>
+</body>
+</html>

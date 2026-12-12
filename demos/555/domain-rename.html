@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: an update that changes an integration's domain</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.steps { margin: 0; padding-inline-start: 24px; display: flex; flex-direction: column; gap: 6px; }
+.steps li.stop { color: var(--err); font-weight: 500; }
+.chk { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.chk input { width: 24px; height: 24px; accent-color: var(--p); }
+.dom { font-family: var(--mono); overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="domain-rename">
+  <h1>An update that moves an integration to a new domain</h1>
+  <p class="muted">Pick a build and a case, then press Update to see what the Marketplace does with Proxmox VE as it moves from <span class="dom">proxmoxve</span> to <span class="dom">proxmoxve_custom</span>.</p>
+
+  <div class="row" role="group" aria-label="Build">
+    <button type="button" class="chip" data-build="554" aria-pressed="false">Build 554</button>
+    <button type="button" class="chip" data-build="555" aria-pressed="true">Build 555</button>
+  </div>
+
+  <div class="card stack">
+    <div class="row" role="group" aria-label="Case">
+      <button type="button" class="chip" data-case="bridge" aria-pressed="true">A release ships both names</button>
+      <button type="button" class="chip" data-case="clean" aria-pressed="false">No such release, nothing set up</button>
+      <button type="button" class="chip" data-case="entries" aria-pressed="false">No such release, entries still set up</button>
+    </div>
+    <div>
+      <label class="chk"><input type="checkbox" id="link"> The old folder is a symbolic link</label>
+      <label class="chk"><input type="checkbox" id="other"> The old folder belongs to another repository</label>
+    </div>
+    <div class="row"><button type="button" class="filled" id="go">Update Proxmox VE</button></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="note warn stack" id="repair" hidden>
+      <p><strong>Repair: Proxmox VE is moving to a new domain.</strong> Two entries are still set up under proxmoxve. Go ahead with the update?</p>
+      <div class="row"><button type="button" class="filled" id="yes">Go ahead</button><button type="button" id="no">Not now</button></div>
+    </div>
+  </div>
+
+  <p class="note" id="live" aria-live="polite">Press Update Proxmox VE to begin.</p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var build, kase, busy;
+  var stepsEl = document.getElementById("steps");
+  var repair = document.getElementById("repair");
+  var live = document.getElementById("live");
+  var link = document.getElementById("link");
+  var other = document.getElementById("other");
+  var go = document.getElementById("go");
+
+  function add(text, stop) {
+    var li = document.createElement("li");
+    li.textContent = text;
+    if (stop) li.className = "stop";
+    stepsEl.appendChild(li);
+  }
+  function folderStep(inUse) {
+    if (inUse) { add("The old proxmoxve folder is kept, because entries still use it."); return "kept"; }
+    if (link.checked) { add("The old proxmoxve folder is a symbolic link, so it is never removed."); return "kept"; }
+    if (other.checked) { add("The old proxmoxve folder belongs to another repository, so it is never removed."); return "kept"; }
+    add("Nothing uses the old proxmoxve folder any more, so it is tidied away."); return "removed";
+  }
+  function sync() {
+    document.querySelectorAll("[data-build]").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.build) === build)); });
+    document.querySelectorAll("[data-case]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.case === kase)); });
+    go.disabled = busy;
+  }
+  function clear() { stepsEl.innerHTML = ""; repair.hidden = true; busy = false; sync(); }
+
+  function update() {
+    clear();
+    add("The update's manifest moved from proxmoxve to proxmoxve_custom.");
+    if (build === 554) {
+      add("Install stops: uninstall it and install it again.", true);
+      live.textContent = "Build 554 stops and tells you to uninstall and reinstall.";
+      return;
+    }
+    if (kase === "bridge") {
+      add("Found a release that ships both proxmoxve and proxmoxve_custom. It is installed first.");
+      add("Home Assistant restarts.");
+      add("The integration moves its own two entries to proxmoxve_custom.");
+      add("The normal update carries on to the newest release.");
+      var f = folderStep(false);
+      live.textContent = "Updated through the release with both names. Entries moved, old folder " + f + ".";
+    } else if (kase === "clean") {
+      add("No release ships both names. Nothing is set up under proxmoxve.");
+      add("The new proxmoxve_custom is installed.");
+      var f2 = folderStep(false);
+      live.textContent = "Installed the new domain. Old folder " + f2 + ".";
+    } else {
+      add("No release ships both names, and two entries are still set up under proxmoxve.");
+      add("A repair is raised that asks before going ahead.");
+      repair.hidden = false; busy = true; sync();
+      live.textContent = "A repair asks before going ahead.";
+      document.getElementById("yes").focus();
+    }
+  }
+  document.getElementById("yes").addEventListener("click", function () {
+    repair.hidden = true; busy = false; sync();
+    add("You chose Go ahead. The new proxmoxve_custom is installed.");
+    folderStep(true);
+    live.textContent = "Installed after you agreed. The old folder stays while entries use it.";
+    go.focus();
+  });
+  document.getElementById("no").addEventListener("click", function () {
+    repair.hidden = true; busy = false; sync();
+    add("You chose Not now. Nothing changed.");
+    live.textContent = "Nothing changed.";
+    go.focus();
+  });
+  document.querySelectorAll("[data-build]").forEach(function (b) { b.addEventListener("click", function () { build = Number(b.dataset.build); clear(); live.textContent = "Build " + build + " chosen. Press Update Proxmox VE."; }); });
+  document.querySelectorAll("[data-case]").forEach(function (b) { b.addEventListener("click", function () { kase = b.dataset.case; clear(); live.textContent = b.textContent + " chosen."; }); });
+  go.addEventListener("click", update);
+  function reset() { build = 555; kase = "bridge"; link.checked = false; other.checked = false; clear(); live.textContent = "Press Update Proxmox VE to begin."; }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

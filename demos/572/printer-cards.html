@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: 3D printer status and controls cards</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.pc h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+.big { font-size: 32px; line-height: 1; font-weight: 700; }
+.kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 14px; }
+.kv div { background: var(--sl2); border-radius: 12px; padding: 8px 10px; min-width: 0; overflow-wrap: anywhere; }
+.kv b { display: block; font-size: 16px; }
+.grp { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--outv); padding-top: 10px; }
+.grp h3 { font-size: 14px; font-weight: 600; color: var(--onv); }
+.why { font-size: 13px; color: var(--onv); }
+.chk { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.chk input { width: 24px; height: 24px; margin: 0; accent-color: var(--p); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="printer-cards">
+  <h1>3D printer status and controls cards</h1>
+  <p class="muted">Pick a pretend printer for both cards, then use the controls and watch the status card follow.</p>
+
+  <div class="row">
+    <label class="field" for="dev" style="flex:1 1 220px">Printer device
+      <select id="dev">
+        <option value="">Choose a printer</option>
+        <option value="work">Workshop X1</option>
+        <option value="garage">Garage P1S (offline)</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="failnext"> Make the next button press fail</label>
+  </div>
+
+  <div class="cards">
+    <section class="card pc stack" aria-labelledby="st-h">
+      <h2 id="st-h">3D printer status</h2>
+      <div id="status"></div>
+    </section>
+    <section class="card pc stack" aria-labelledby="ct-h">
+      <h2 id="ct-h">3D printer controls</h2>
+      <div id="controls"></div>
+    </section>
+  </div>
+  <p class="note" id="live" aria-live="polite">Choose the printer these cards show.</p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  function fresh() {
+    return {
+      work: { name: "Workshop X1", online: true, state: "printing", job: "Hinge bracket", layer: 112, total: 300, left: 94, speed: "Standard", light: true, nozzle: 220, bed: 60, problems: 0 },
+      garage: { name: "Garage P1S", online: false, state: "idle", job: "", layer: 0, total: 0, left: 0, speed: "Standard", light: false, nozzle: 0, bed: 0, problems: 1 }
+    };
+  }
+  var P = fresh();
+  var dev = document.getElementById("dev"), failNext = document.getElementById("failnext");
+  var st = document.getElementById("status"), ct = document.getElementById("controls"), live = document.getElementById("live");
+  var timer = null;
+
+  function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in (attrs || {})) { if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } if (text !== undefined) e.textContent = text; return e; }
+  function cur() { return dev.value ? P[dev.value] : null; }
+  function dur(m) { var h = Math.floor(m / 60), mm = m % 60; return h ? h + " h " + mm + " min" : mm + " min"; }
+  function kv(label, value) { var d = el("div"); d.appendChild(document.createTextNode(label)); d.appendChild(el("b", {}, value)); return d; }
+
+  function call(name, fn) {
+    if (failNext.checked) { failNext.checked = false; live.textContent = name + " failed: the printer did not answer. Nothing changed."; return; }
+    var id = document.activeElement && document.activeElement.id;
+    fn(); render(); live.textContent = name + " done.";
+    var f = id && document.getElementById(id);
+    if (!f || f.disabled) f = ct.querySelector("button:not(:disabled), input:not(:disabled)");
+    if (f) f.focus();
+  }
+
+  function render() {
+    var p = cur();
+    st.innerHTML = ""; ct.innerHTML = "";
+    if (!p) {
+      st.appendChild(el("p", { class: "muted" }, "Choose the printer this card shows."));
+      ct.appendChild(el("p", { class: "muted" }, "Choose the printer this card controls."));
+      return;
+    }
+    // Status card
+    st.appendChild(el("span", { class: "badge " + (p.online ? "good" : "error") }, p.online ? "Online" : "Offline"));
+    if (!p.online) {
+      st.appendChild(el("p", {}, "No live values"));
+      st.appendChild(el("p", { class: "small muted" }, "Values come back when the printer reconnects."));
+    } else if (p.state === "idle") {
+      st.appendChild(el("p", {}, "Nothing is printing"));
+      st.appendChild(el("p", { class: "small muted" }, "Ready for the next print."));
+    } else {
+      var pctDone = Math.round(p.layer / p.total * 100);
+      st.appendChild(el("p", {}, p.job + (p.state === "paused" ? " · Paused" : " · Printing")));
+      st.appendChild(el("p", { class: "big" }, pctDone + "%"));
+      var bar = el("div", { class: "bar", role: "progressbar", "aria-label": "Print progress", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pctDone) });
+      bar.appendChild(el("i", { style: "width:" + pctDone + "%" }));
+      st.appendChild(bar);
+      var g = el("div", { class: "kv" });
+      g.appendChild(kv("Layers", "Layer " + p.layer + " of " + p.total));
+      g.appendChild(kv("Time left", p.state === "paused" ? "When resumed" : dur(p.left)));
+      g.appendChild(kv("Nozzle", p.nozzle + " °C"));
+      g.appendChild(kv("Bed", p.bed + " °C"));
+      st.appendChild(g);
+      st.appendChild(el("p", { class: "small muted" }, p.speed + " speed · " + (p.problems ? p.problems + " problem needs attention" : "No problems")));
+    }
+    // Controls card
+    if (!p.online) {
+      ct.appendChild(el("p", {}, "The printer is offline."));
+      ct.appendChild(el("p", { class: "small muted" }, "The controls come back when it reconnects."));
+    }
+    var g1 = el("div", { class: "grp" });
+    g1.appendChild(el("h3", {}, "Print"));
+    var r1 = el("div", { class: "row" });
+    var printing = p.state === "printing", paused = p.state === "paused";
+    var pause = el("button", { type: "button", class: "filled", id: "c-pause" }, paused ? "Resume" : "Pause");
+    pause.disabled = !p.online || !(printing || paused);
+    pause.addEventListener("click", function () { call(paused ? "Resume" : "Pause", function () { p.state = paused ? "printing" : "paused"; }); });
+    var stop = el("button", { type: "button", id: "c-stop" }, "Stop print");
+    stop.disabled = !p.online || !(printing || paused);
+    stop.addEventListener("click", function () {
+      r1.innerHTML = "";
+      r1.appendChild(el("span", { class: "small" }, "Stop " + p.job + "? It cannot be resumed."));
+      var keep = el("button", { type: "button" }, "Keep printing");
+      keep.addEventListener("click", function () { render(); live.textContent = "The print carries on."; });
+      var yes = el("button", { type: "button", class: "filled" }, "Stop print");
+      yes.addEventListener("click", function () { call("Stop print", function () { p.state = "idle"; }); });
+      r1.appendChild(keep); r1.appendChild(yes);
+      keep.focus();
+    });
+    r1.appendChild(pause); r1.appendChild(stop);
+    g1.appendChild(r1);
+    if (!p.online) g1.appendChild(el("p", { class: "why" }, "The printer is offline"));
+    else if (!(printing || paused)) g1.appendChild(el("p", { class: "why" }, "Nothing is printing"));
+    ct.appendChild(g1);
+
+    var g2 = el("div", { class: "grp" });
+    g2.appendChild(el("h3", {}, "Speed"));
+    var r2 = el("div", { class: "row", role: "group", "aria-label": "Print speed" });
+    ["Silent", "Standard", "Sport"].forEach(function (s) {
+      var b = el("button", { type: "button", class: "chip", id: "c-sp-" + s, "aria-pressed": String(p.speed === s) }, s);
+      b.disabled = !p.online || !printing;
+      b.addEventListener("click", function () { call("Speed " + s, function () { p.speed = s; }); });
+      r2.appendChild(b);
+    });
+    g2.appendChild(r2);
+    if (p.online && !printing) g2.appendChild(el("p", { class: "why" }, "Speed can be changed while a print is running"));
+    ct.appendChild(g2);
+
+    var g3 = el("div", { class: "grp" });
+    g3.appendChild(el("h3", {}, "Lights"));
+    var lab = el("label", { class: "chk" });
+    var sw = el("input", { type: "checkbox", class: "switch", role: "switch", id: "c-light" });
+    sw.checked = p.light; sw.disabled = !p.online;
+    sw.addEventListener("change", function () {
+      var want = sw.checked;
+      if (failNext.checked) { sw.checked = !want; }
+      call("Chamber light " + (want ? "on" : "off"), function () { p.light = want; });
+    });
+    lab.appendChild(sw); lab.appendChild(document.createTextNode("Chamber light"));
+    g3.appendChild(lab);
+    ct.appendChild(g3);
+  }
+
+  dev.addEventListener("change", function () {
+    render();
+    var p = cur();
+    live.textContent = p ? "Both cards now show " + p.name + (p.online ? "." : ", which is offline.") : "Choose the printer these cards show.";
+  });
+  timer = setInterval(function () {
+    var p = P.work;
+    if (p.state === "printing" && p.layer < p.total) {
+      p.layer += 1; p.left = Math.max(0, p.left - 1);
+      if (dev.value === "work") {
+        if (!st.contains(document.activeElement) && !ct.contains(document.activeElement)) render();
+      }
+    }
+  }, 4000);
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    P = fresh(); dev.value = ""; failNext.checked = false; render(); live.textContent = "Choose the printer these cards show.";
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the Add integration sheet on a phone</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.sheet { width: 100%; max-width: 380px; height: 460px; margin: 0 auto; display: flex; flex-direction: column; border: 2px solid var(--outv); border-radius: 28px 28px 0 0; background: var(--sl0); overflow: hidden; }
+.sh-head { flex: none; padding: 12px 16px 8px; display: flex; flex-direction: column; gap: 8px; }
+.sh-head h2 { font-size: 20px; line-height: 26px; font-weight: 500; }
+.sh-list { flex: 1 1 0; min-height: 120px; overflow-y: auto; padding: 0 8px; }
+.sh-list h3 { font-size: 13px; font-weight: 600; color: var(--onv); padding: 8px 8px 4px; position: sticky; top: 0; background: var(--sl0); }
+.brand { width: 100%; justify-content: flex-start; gap: 12px; border: 0; border-radius: 12px; color: var(--on); font-weight: 400; text-align: start; }
+.logo { width: 32px; height: 32px; border-radius: 8px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--pc); color: var(--on-pc); flex: none; }
+.logo.puzzle { background: var(--sl3); color: var(--onv); font-size: 16px; }
+.sh-foot { flex: none; border-top: 1px solid var(--outv); padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.old .sheet { height: auto; max-height: none; }
+.old .sh-list { overflow: visible; flex: none; }
+.empty { padding: 16px 8px; color: var(--onv); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="add-integration-sheet">
+  <h1>The Add integration sheet on a phone</h1>
+  <p class="muted">Search the pretend Add integration sheet in either build and scroll its list.</p>
+
+  <div class="row" role="group" aria-label="Which build behaves this way">
+    <button type="button" class="chip" id="b557" aria-pressed="false">Build 557</button>
+    <button type="button" class="chip" id="b569" aria-pressed="true">Build 569</button>
+  </div>
+
+  <div id="wrap" class="new">
+    <section class="sheet" aria-labelledby="sh-h">
+      <div class="sh-head">
+        <h2 id="sh-h">Add integration</h2>
+        <label class="sr-only" for="q">Search for a brand name</label>
+        <input type="search" id="q" placeholder="Search for a brand name" autocomplete="off">
+      </div>
+      <div class="sh-list" id="list" tabindex="0" aria-label="Brands"></div>
+      <div class="sh-foot" id="foot">
+        <span class="small muted">Not sure where to start?</span>
+        <button type="button" id="guided">Guided setup</button>
+      </div>
+    </section>
+  </div>
+
+  <p class="note" id="live" aria-live="polite">Build 569 chosen. Type in the search field.</p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var ITEMS = [
+    { name: "Bambu Lab", cat: "Devices", logo: true }, { name: "Bin day", cat: "Devices", logo: false },
+    { name: "Countdown", cat: "Helpers and time", logo: false }, { name: "Edge text to speech", cat: "Voice", logo: true },
+    { name: "Grow light", cat: "Lighting", logo: false, helperBefore: true }, { name: "Hue", cat: "Lighting", logo: true },
+    { name: "LIFX", cat: "Lighting", logo: true }, { name: "Morning briefing", cat: "Helpers and time", logo: false },
+    { name: "Printer door", cat: "Devices", logo: false }, { name: "Seed tray", cat: "Devices", logo: false },
+    { name: "Shelly", cat: "Devices", logo: true }, { name: "Sun hours", cat: "Helpers and time", logo: false },
+    { name: "Toronto transit", cat: "Transport", logo: false }, { name: "WLED", cat: "Lighting", logo: true }
+  ];
+  var build = 569;
+  var q = document.getElementById("q"), list = document.getElementById("list"), live = document.getElementById("live");
+  var wrap = document.getElementById("wrap");
+  var b557 = document.getElementById("b557"), b569 = document.getElementById("b569");
+
+  function render() {
+    var v = q.value.trim().toLowerCase();
+    var shown = ITEMS.filter(function (i) {
+      if (build === 557 && i.helperBefore) return false;
+      return !v || i.name.toLowerCase().indexOf(v) >= 0;
+    });
+    list.innerHTML = "";
+    var cats = [];
+    shown.forEach(function (i) { if (cats.indexOf(i.cat) < 0) cats.push(i.cat); });
+    cats.sort().forEach(function (c) {
+      var h = document.createElement("h3"); h.textContent = c; list.appendChild(h);
+      shown.filter(function (i) { return i.cat === c; }).forEach(function (i) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "brand";
+        var lg = document.createElement("span");
+        lg.setAttribute("aria-hidden", "true");
+        if (i.logo) { lg.className = "logo"; lg.textContent = i.name.slice(0, 2).toUpperCase(); }
+        else if (build === 569) { lg.className = "logo puzzle"; lg.textContent = "✚"; }
+        else { lg.className = "logo puzzle"; lg.textContent = "?"; }
+        b.appendChild(lg);
+        b.appendChild(document.createTextNode(i.name));
+        b.addEventListener("click", function () { live.textContent = "Setup of " + i.name + " would start here."; });
+        list.appendChild(b);
+      });
+    });
+    if (!shown.length) {
+      var p = document.createElement("p"); p.className = "empty";
+      p.textContent = "No integrations found for " + q.value.trim() + ".";
+      list.appendChild(p);
+    }
+    if (v) live.textContent = shown.length
+      ? shown.length + " found: " + shown.map(function (i) { return i.name; }).join(", ") + "."
+      : "Build " + build + ": nothing found for " + q.value.trim() + (build === 557 && "grow light".indexOf(v) === 0 ? ". Grow light was filed as a helper." : ".");
+  }
+  function setBuild(b) {
+    build = b;
+    b557.setAttribute("aria-pressed", String(b === 557));
+    b569.setAttribute("aria-pressed", String(b === 569));
+    wrap.className = b === 569 ? "new" : "old";
+    render();
+    live.textContent = b === 569
+      ? "Build 569: the sheet keeps its height, only the list scrolls, and Guided setup stays in the footer."
+      : "Build 557: the whole sheet grows and scrolls, so Guided setup ends up below the list.";
+  }
+  b557.addEventListener("click", function () { setBuild(557); });
+  b569.addEventListener("click", function () { setBuild(569); });
+  q.addEventListener("input", render);
+  document.getElementById("guided").addEventListener("click", function () { live.textContent = "Guided setup would open here."; });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { q.value = ""; setBuild(569); live.textContent = "Build 569 chosen. Type in the search field."; });
+  render();
+})();
+</script>
+</body>
+</html>

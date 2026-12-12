@@ -1,0 +1,154 @@
+/* Build 572: "Night market". Deep indigo, neon magenta and cyan signs with glowing
+   outlines, a string of lamps over a sign-board hero and condensed upper-case lettering. */
+
+body[data-design="572"] {
+  --p: #a8007f; --on-p: #ffffff; --pc: #ffd6f2; --on-pc: #5a0045;
+  --sc: #c9f4fa; --on-sc: #003f48;
+  --surf: #f5f1ff; --sl0: #ffffff; --sl1: #faf8ff; --sl2: #eee8fc; --sl3: #e4dcf8; --sl4: #d9cff3;
+  --on: #1b1340; --onv: #4a3f78; --out: #6f64a0; --outv: #c9bfe8;
+  --nm-a: #a8007f; --nm-b: #00707d; --nm-glow: 0.18;
+  --font: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", system-ui, "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif;
+  font-family: var(--font);
+  background:
+    radial-gradient(1200px 500px at 85% -10%, color-mix(in srgb, var(--nm-a) 10%, transparent), transparent 70%),
+    radial-gradient(900px 420px at -10% 30%, color-mix(in srgb, var(--nm-b) 9%, transparent), transparent 70%),
+    var(--surf);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-design="572"] {
+    --p: #ff6ad5; --on-p: #22001a; --pc: #4b1050; --on-pc: #ffd8f4;
+    --sc: #0f4b57; --on-sc: #c9fbff;
+    --surf: #0e0a24; --sl0: #17123a; --sl1: #1b1544; --sl2: #221b52; --sl3: #2b2363; --sl4: #352c74;
+    --on: #f4efff; --onv: #c9bfee; --out: #8f84c4; --outv: #3e3480;
+    --nm-a: #ff6ad5; --nm-b: #48f0ff; --nm-glow: 0.55;
+  }
+}
+:root[data-theme="dark"] body[data-design="572"] {
+  --p: #ff6ad5; --on-p: #22001a; --pc: #4b1050; --on-pc: #ffd8f4;
+  --sc: #0f4b57; --on-sc: #c9fbff;
+  --surf: #0e0a24; --sl0: #17123a; --sl1: #1b1544; --sl2: #221b52; --sl3: #2b2363; --sl4: #352c74;
+  --on: #f4efff; --onv: #c9bfee; --out: #8f84c4; --outv: #3e3480;
+  --nm-a: #ff6ad5; --nm-b: #48f0ff; --nm-glow: 0.55;
+}
+html.hc body[data-design="572"] { --onv: var(--on); --outv: var(--out); }
+
+body[data-design="572"] .main h2 { text-transform: uppercase; font-stretch: condensed; letter-spacing: .04em; font-weight: 800; }
+body[data-design="572"] .main h2::after { content: ""; display: block; width: 72px; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--nm-b); box-shadow: 0 0 10px color-mix(in srgb, var(--nm-b) calc(var(--nm-glow) * 100%), transparent); }
+
+/* ---------- Hero: a lit sign board, always at night ---------- */
+body[data-design="572"] .hero {
+  background: linear-gradient(180deg, #1a1240 0%, #120d2b 100%);
+  color: #ffffff;
+  border: 3px solid #ff6ad5;
+  border-radius: 22px;
+  box-shadow: 0 0 0 6px #120d2b, 0 0 0 8px #48f0ff, 0 0 32px rgba(255, 106, 213, .45), 0 0 60px rgba(72, 240, 255, .2);
+  padding: 64px clamp(20px, 5vw, 56px) 104px;
+  margin: 8px;
+  text-align: center;
+  align-items: center;
+}
+body[data-design="572"] .hero > .row { justify-content: center; }
+body[data-design="572"] .hero h1.bigbuild {
+  font-size: clamp(56px, 11vw, 136px) !important; line-height: .9 !important;
+  text-transform: uppercase; font-stretch: condensed; letter-spacing: .02em; font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 0 6px #ff6ad5, 0 0 18px #ff3fc8, 0 0 42px rgba(255, 63, 200, .7);
+}
+body[data-design="572"] .hero .hero-line { color: #48f0ff; text-transform: uppercase; letter-spacing: .12em; font-size: 15px; font-weight: 700; }
+body[data-design="572"] .hero .hero-headline { font-stretch: condensed; text-transform: uppercase; letter-spacing: .02em; color: #ffffff; max-width: 30ch; }
+body[data-design="572"] .hero p, body[data-design="572"] .hero .hero-sum { color: #ffffff; margin-inline: auto; }
+body[data-design="572"] .hero .hero-sum { text-align: start; max-width: 64ch; }
+body[data-design="572"] .hero a { color: #ffffff; }
+body[data-design="572"] .hero .badge { background: transparent; color: #48f0ff; border: 2px solid #48f0ff; box-shadow: 0 0 8px rgba(72, 240, 255, .55); text-transform: uppercase; letter-spacing: .08em; }
+body[data-design="572"] .hero .badge.strong { color: #ff6ad5; border-color: #ff6ad5; box-shadow: 0 0 8px rgba(255, 106, 213, .6); }
+body[data-design="572"] .hero .btn { border: 2px solid #48f0ff; color: #ffffff; box-shadow: 0 0 10px rgba(72, 240, 255, .5), inset 0 0 8px rgba(72, 240, 255, .25); text-transform: uppercase; letter-spacing: .06em; }
+body[data-design="572"] .hero .btn.strong { background: #ff6ad5; color: #22001a; border-color: #ff6ad5; box-shadow: 0 0 14px rgba(255, 106, 213, .8); }
+body[data-design="572"] .hero :focus-visible { outline-color: #48f0ff; }
+
+/* Lamps on a string, a round lantern, a sign underline and a neon arrow. */
+body[data-design="572"] .hero-art span { position: absolute; display: block; }
+body[data-design="572"] .hero-art span:nth-child(1) {
+  left: 18px; right: 18px; top: 14px; height: 22px;
+  background: radial-gradient(circle at 50% 60%, #ffd36b 0 4px, rgba(255, 211, 107, .35) 5px 7px, transparent 8px) 0 0 / 30px 22px repeat-x,
+    linear-gradient(#5f5590, #5f5590) 0 6px / 100% 1px no-repeat;
+}
+body[data-design="572"] .hero-art span:nth-child(2) {
+  right: 22px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%;
+  border: 4px solid #48f0ff; box-shadow: 0 0 12px #48f0ff, inset 0 0 12px rgba(72, 240, 255, .6);
+}
+body[data-design="572"] .hero-art span:nth-child(3) {
+  left: 50%; bottom: 14px; width: min(60%, 420px); height: 4px; transform: translateX(-50%); border-radius: 2px;
+  background: #ff6ad5; box-shadow: 0 0 10px #ff6ad5, 0 0 22px rgba(255, 106, 213, .7);
+}
+body[data-design="572"] .hero-art span:nth-child(4) {
+  left: 26px; bottom: 28px; width: 34px; height: 34px;
+  border-top: 4px solid #ffd36b; border-right: 4px solid #ffd36b; transform: rotate(45deg);
+  box-shadow: 4px -4px 10px rgba(255, 211, 107, .45);
+}
+@media (min-width: 900px) {
+  body[data-design="572"] .hero { padding-bottom: 56px; padding-inline: 150px; }
+  body[data-design="572"] .hero-art span:nth-child(2) { right: 40px; top: 56px; bottom: auto; width: 110px; height: 110px; }
+  body[data-design="572"] .hero-art span:nth-child(4) { left: 44px; top: 72px; bottom: auto; width: 54px; height: 54px; transform: rotate(-135deg); }
+}
+@keyframes nm572-buzz { 0%, 100% { opacity: 1; } 46% { opacity: 1; } 48% { opacity: .45; } 50% { opacity: 1; } 52% { opacity: .6; } 54% { opacity: 1; } }
+@keyframes nm572-sway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+body[data-design="572"] .hero-art span:nth-child(2) { animation: nm572-buzz 5s steps(1, end) infinite; }
+body[data-design="572"] .hero-art span:nth-child(1) { animation: nm572-sway 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  body[data-design="572"] .hero-art span { animation: none !important; }
+}
+html.calm body[data-design="572"] .hero-art span,
+html.m-rm body[data-design="572"] .hero-art span { animation: none !important; }
+
+/* ---------- Facts: price tags hung on a cyan line ---------- */
+body[data-design="572"] .facts { gap: 14px; }
+body[data-design="572"] .facts .fact,
+body[data-design="572"] .facts .fact:nth-child(n) {
+  background: var(--sl0); color: var(--on); border-radius: 14px; padding: 18px 20px;
+  border: 2px dashed var(--nm-b);
+}
+body[data-design="572"] .facts .fact:nth-child(even) { border-color: var(--nm-a); }
+body[data-design="572"] .facts .fact .muted { text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 700; color: var(--onv); opacity: 1; }
+body[data-design="572"] .facts .fact .mono { color: var(--on); font-stretch: condensed; }
+
+/* ---------- Highlights: stalls under striped awnings, glowing outlines ---------- */
+body[data-design="572"] .hl-grid { gap: 22px; }
+body[data-design="572"] .hl {
+  position: relative; background: var(--sl0); border-radius: 18px; padding-top: 40px;
+  border: 2px solid var(--nm-a);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--nm-a) calc(var(--nm-glow) * 100%), transparent);
+  overflow: hidden;
+}
+body[data-design="572"] .hl:nth-child(even) { border-color: var(--nm-b); box-shadow: 0 0 16px color-mix(in srgb, var(--nm-b) calc(var(--nm-glow) * 100%), transparent); }
+body[data-design="572"] .hl::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18px;
+  background: repeating-linear-gradient(90deg, var(--nm-a) 0 22px, transparent 22px 44px);
+  opacity: .85;
+}
+body[data-design="572"] .hl:nth-child(even)::before { background: repeating-linear-gradient(90deg, var(--nm-b) 0 22px, transparent 22px 44px); }
+body[data-design="572"] .hl h3 { text-transform: uppercase; font-stretch: condensed; letter-spacing: .03em; font-weight: 800; }
+body[data-design="572"] .hl .badge { background: transparent; border: 1px solid var(--nm-b); color: var(--on); }
+
+/* ---------- Demo: a booth framed in cyan ---------- */
+body[data-design="572"] .demo-sec { background: var(--sl0); border: 2px solid var(--nm-b); border-radius: 22px; box-shadow: 0 0 22px color-mix(in srgb, var(--nm-b) calc(var(--nm-glow) * 80%), transparent); }
+body[data-design="572"] .demo-sec .chip { border-color: var(--nm-b); border-radius: 999px; }
+body[data-design="572"] .demo-sec .chip[aria-selected="true"] { background: var(--p); color: var(--on-p); border-color: var(--p); }
+body[data-design="572"] .demo-frame { border: 1px dashed var(--nm-a); }
+
+/* ---------- Change list: hanging signs and cyan-edged rows ---------- */
+body[data-design="572"] .abar { border-radius: 999px; background: var(--sl2); }
+body[data-design="572"] .abar::before { background: var(--pc); }
+body[data-design="572"] button.abar[aria-pressed="true"] { border-color: var(--nm-b); }
+body[data-design="572"] .chg-group h3 {
+  align-self: flex-start; background: var(--p); color: var(--on-p); padding: 4px 16px; border-radius: 8px;
+  text-transform: uppercase; letter-spacing: .08em; font-size: 16px; line-height: 24px; font-stretch: condensed;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--nm-a) calc(var(--nm-glow) * 100%), transparent);
+}
+body[data-design="572"] .change { background: var(--sl0); border-radius: 12px; border-left: 4px solid var(--nm-b); }
+
+/* ---------- Update card and other versions ---------- */
+body[data-design="572"] #update { border: 2px solid var(--outv); border-radius: 22px; }
+body[data-design="572"] .navcard { border: 2px solid var(--nm-a); border-radius: 18px; background: var(--sl0); }
+body[data-design="572"] .navcard.tonal { background: var(--sc); color: var(--on-sc); border-color: var(--nm-b); }
+body[data-design="572"] .navcard.tonal .muted { color: var(--on-sc); }
+body[data-design="572"] .navcard strong { text-transform: uppercase; font-stretch: condensed; font-size: 26px; letter-spacing: .04em; font-weight: 800; }

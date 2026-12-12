@@ -1,0 +1,40 @@
+{
+  "build": 554,
+  "headline": "A grow light helper that keeps the hours and follows 68 crops",
+  "summary": "Build 554 adds the Grow light helper. It keeps a plug on for a set number of hours each day, switches it off while a listed door is open, and can now follow one of 68 vegetables and legumes from the day it was sown, setting the light hours and watering for each growth stage. The crop picker searches the whole list, shows a photo of each plant and works without an internet connection. A fault that stopped the first version of the helper from loading at all is fixed.",
+  "summary_yue": "554 版新增「植物燈」幫手。佢每日會按你揀嘅鐘數開住個插蘇，有人開門就即刻熄，仲可以跟住 68 種蔬菜同豆類，由落種嗰日開始計，每個生長階段自己調好開燈鐘數同淋水。揀菜嗰個搜尋框搵得晒成個清單，每樣菜都有相，冇網都照用得。第一版連開都開唔到嘅問題，今次亦都執埋。",
+  "highlights": [
+    {
+      "id": "grow-light-schedule",
+      "title": "Grow light: set hours of light, paused while a door is open",
+      "areas": ["core"],
+      "what": "A new helper keeps a plug on for a chosen number of hours each day from a start time, including windows that run past midnight. When any listed door sensor opens, the plug switches off at once. When the door closes, the plug comes back on only if it is still inside the on hours, so a midnight trip to the fridge does not wake the basil. It comes with a Schedule switch, a Status sensor and a Next change sensor, and has its own setup and options steps.",
+      "what_yue": "新幫手會由你揀嘅開始時間起，每日開住個插蘇幾多個鐘，跨過半夜都得。名單入面任何一個門感應器一開，插蘇即刻熄。門閂返，要仲喺開燈時間之內先會再開，所以半夜去雪櫃搵嘢食都唔會嘈醒啲羅勒。佢附帶一個排程開關、一個狀態感應器同一個下次轉換感應器，設定同選項都有齊步驟。",
+      "why": "Plants under a light want the same hours every day, and opening a door at night should neither leave the light on nor switch it on outside its hours.",
+      "try": [
+        "Set the start time and the hours of light, then move the clock forward and back.",
+        "Open the door while the light is on. It switches off at once. Close it and the light comes back.",
+        "Press Midnight trip to the fridge, then close the door. The light stays off because it is outside the on hours."
+      ],
+      "sha": ["c32213ddb"],
+      "demo": "demos/554/grow-light-schedule.html"
+    },
+    {
+      "id": "crop-following",
+      "title": "The grow light follows 68 vegetables and legumes",
+      "areas": ["core", "interface"],
+      "what": "Pick one of 68 vegetables and legumes and give the sowing date, and the light hours each day come from the crop's growth stage. Germination keeps the light off, seedlings get their long day, and short-day legumes drop to 12 hours when they flower. Each stage also sets how often to water: an optional pump or valve waters by itself, or you press Watered after doing it by hand. New entities show the Growth stage with the crop's photo, Next watering, Last watered and a Watered button. The crop picker searches the whole list and shows each plant's photo, group, day-length type, days to the end and photo credit. The photos come with the helper, so the picker works offline, and dropdowns that offer pictures and descriptions now show them. The stage lengths, light hours and watering intervals are honest estimates, and the documentation says so. This build also fixes the first version of the helper refusing to load at all.",
+      "what_yue": "喺 68 種蔬菜同豆類揀一樣，再填埋落種日期，每日開燈幾耐就跟住嗰樣菜嘅生長階段嚟定。發芽期燈唔開，苗仔有長日照，短日照嘅豆開花就縮返去 12 個鐘。每個階段亦都定好幾耐淋一次水：有水泵或者水掣就自己淋，冇就人手淋完撳「Watered」。新實體有連埋菜相嘅生長階段、下次淋水、上次淋水，同埋「Watered」掣。揀菜嘅搜尋框搵得晒成個清單，每樣都有相、類別、日照類型、到尾要幾多日同相片出處。啲相跟幫手一齊打包，冇網都睇到；下拉選單有相同描述嘅，而家都會顯示出嚟。階段日數、開燈鐘數同淋水間距都係老實估計，文件寫到明。今版亦都執好第一版幫手完全開唔到嘅問題。",
+      "why": "Different crops want different light at different ages, and changing the hours and watering by hand at every stage is easy to forget.",
+      "try": [
+        "Type in the crop picker to search, then choose a crop.",
+        "Move Days since sowing and watch the stage, the light hours and the watering change.",
+        "Choose Soybean or Common bean and move it into flowering. The light drops to 12 hours."
+      ],
+      "sha": ["a3b5daa15"],
+      "demo": "demos/554/crop-following.html"
+    }
+  ],
+  "other": [],
+  "design": { "name": "Brutalist", "name_yue": "粗獷石屎" }
+}

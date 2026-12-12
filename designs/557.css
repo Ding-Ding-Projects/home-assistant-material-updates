@@ -1,0 +1,137 @@
+/* Build 557: Origami. Folded paper: clipped corners, faceted two-tone shading, a paper crane of triangles
+   in the hero. Light: indigo and vermilion on cream paper. Dark: night-indigo paper with a pale paper hero. */
+body[data-design="557"] {
+  --surf: #f5f1ea; --sl0: #fffdf9; --sl1: #faf6ef; --sl2: #f0ebe2; --sl3: #e7e0d4; --sl4: #dcd3c4;
+  --on: #1e1b2e; --onv: #4a4560; --out: #7a7468; --outv: #cfc6b6;
+  --p: #a92f26; --on-p: #ffffff; --pc: #ffd9cf; --on-pc: #6e1810; --sc: #dfe2f5; --on-sc: #2a2f5c;
+  --o-hero-a: #1f2a5c; --o-hero-b: #24306a; --o-hero-c: #2b3a7a; --o-hero-t: #fff8ef;
+  --o-fold-1: #e9573f; --o-fold-2: #f4a261; --o-fold-3: #fde8d4; --o-fold-4: #c9472f;
+  --o-flap: #e7e0d4; --o-shade: #efe8dc;
+  --font: "Futura", "Century Gothic", "Avenir Next", "Trebuchet MS", system-ui, -apple-system, "Segoe UI", "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-design="557"] {
+    --surf: #12131f; --sl0: #1b1d2d; --sl1: #1f2133; --sl2: #25283b; --sl3: #2e3248; --sl4: #383c55;
+    --on: #f1ece2; --onv: #c3bdd0; --out: #8d88a0; --outv: #3d405a;
+    --p: #ff8f7e; --on-p: #4a0d07; --pc: #6e1f17; --on-pc: #ffdad3; --sc: #2f3566; --on-sc: #dfe2ff;
+    --o-hero-a: #ece4d4; --o-hero-b: #e5dcc9; --o-hero-c: #ddd2bd; --o-hero-t: #1e1b2e;
+    --o-fold-1: #c9472f; --o-fold-2: #e0874a; --o-fold-3: #2b3a7a; --o-fold-4: #1f2a5c;
+    --o-flap: #383c55; --o-shade: #202336;
+  }
+}
+:root[data-theme="dark"] body[data-design="557"] {
+  --surf: #12131f; --sl0: #1b1d2d; --sl1: #1f2133; --sl2: #25283b; --sl3: #2e3248; --sl4: #383c55;
+  --on: #f1ece2; --onv: #c3bdd0; --out: #8d88a0; --outv: #3d405a;
+  --p: #ff8f7e; --on-p: #4a0d07; --pc: #6e1f17; --on-pc: #ffdad3; --sc: #2f3566; --on-sc: #dfe2ff;
+  --o-hero-a: #ece4d4; --o-hero-b: #e5dcc9; --o-hero-c: #ddd2bd; --o-hero-t: #1e1b2e;
+  --o-fold-1: #c9472f; --o-fold-2: #e0874a; --o-fold-3: #2b3a7a; --o-fold-4: #1f2a5c;
+  --o-flap: #383c55; --o-shade: #202336;
+}
+html.hc body[data-design="557"] { --onv: var(--on); --out: var(--on); }
+
+/* Paper with a faint diagonal crease */
+body[data-design="557"] {
+  background: linear-gradient(135deg, var(--surf) 0 49.8%, var(--o-shade) 50% 100%) fixed;
+  letter-spacing: .01em;
+}
+body[data-design="557"] .site-header { background: var(--sl0); border-bottom: 3px solid var(--on); }
+body[data-design="557"] .mark { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+body[data-design="557"] h2 { text-transform: uppercase; letter-spacing: .08em; font-weight: 700; font-size: clamp(22px, 3vw, 30px); }
+
+/* Hero: a folded sheet with a cut corner, three facets of shade, and a crane of triangles */
+body[data-design="557"] .hero {
+  border-radius: 0;
+  background: linear-gradient(118deg, var(--o-hero-a) 0 36%, var(--o-hero-b) 36% 64%, var(--o-hero-c) 64% 100%);
+  color: var(--o-hero-t);
+  clip-path: polygon(0 0, calc(100% - 72px) 0, 100% 72px, 100% 100%, 28px 100%, 0 calc(100% - 28px));
+  padding: clamp(28px, 5vw, 56px) clamp(20px, 5vw, 56px) 190px;
+}
+@media (min-width: 900px) {
+  body[data-design="557"] .hero { padding-bottom: clamp(28px, 5vw, 56px); }
+  body[data-design="557"] .hero > :not(.hero-art) { max-width: 60%; }
+}
+body[data-design="557"] .hero a { color: var(--o-hero-t); }
+body[data-design="557"] .hero .badge { border-radius: 0; border: 2px solid var(--o-hero-t); color: var(--o-hero-t); background: transparent; text-transform: uppercase; letter-spacing: .1em; }
+body[data-design="557"] .hero .badge.strong { background: var(--o-hero-t); color: var(--o-hero-a); }
+body[data-design="557"] .hero .btn { border-radius: 0; border: 2px solid var(--o-hero-t); color: var(--o-hero-t); }
+body[data-design="557"] .hero .btn.strong { background: var(--o-hero-t); color: var(--o-hero-a); }
+body[data-design="557"] .bigbuild { font-size: clamp(64px, 16vw, 176px) !important; line-height: .9 !important; letter-spacing: -0.03em; font-weight: 700; text-transform: uppercase; }
+body[data-design="557"] .hero-headline { font-weight: 600; letter-spacing: 0; }
+body[data-design="557"] .hero-line .mono { border-bottom: 2px solid currentColor; }
+
+body[data-design="557"] .hero-art span { position: absolute; display: block; }
+/* The crane: body, two wings and the folded corner flap */
+body[data-design="557"] .hero-art span:nth-child(1) {
+  right: 8%; bottom: 24px; width: min(46vw, 300px); height: 150px;
+  background: linear-gradient(90deg, var(--o-fold-1) 0 50%, var(--o-fold-4) 50% 100%);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+body[data-design="557"] .hero-art span:nth-child(2) {
+  right: calc(8% + min(23vw, 150px)); bottom: 60px; width: min(30vw, 190px); height: 120px;
+  background: linear-gradient(160deg, var(--o-fold-2) 0 55%, var(--o-fold-3) 55% 100%);
+  clip-path: polygon(100% 100%, 0 0, 60% 100%);
+}
+body[data-design="557"] .hero-art span:nth-child(3) {
+  right: calc(8% - min(8vw, 52px)); bottom: 60px; width: min(24vw, 150px); height: 118px;
+  background: linear-gradient(200deg, var(--o-fold-3) 0 50%, var(--o-fold-2) 50% 100%);
+  clip-path: polygon(0 100%, 100% 0, 40% 100%);
+}
+body[data-design="557"] .hero-art span:nth-child(4) {
+  top: 0; right: 0; width: 72px; height: 72px;
+  background: linear-gradient(225deg, transparent 0 50%, var(--o-fold-1) 50% 100%);
+}
+@media (min-width: 900px) {
+  body[data-design="557"] .hero-art span:nth-child(1) { right: 6%; bottom: 16%; width: 28%; height: 220px; }
+  body[data-design="557"] .hero-art span:nth-child(2) { right: 20%; bottom: calc(16% + 50px); width: 17%; height: 170px; }
+  body[data-design="557"] .hero-art span:nth-child(3) { right: 1%; bottom: calc(16% + 60px); width: 13%; height: 190px; }
+}
+
+/* Facts: slanted paper strips */
+body[data-design="557"] .facts { gap: 10px; }
+body[data-design="557"] .facts .fact:nth-child(n) {
+  border-radius: 0; padding: 18px 28px;
+  background: linear-gradient(160deg, var(--sl0) 0 60%, var(--sl2) 60% 100%);
+  color: var(--on);
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+body[data-design="557"] .facts .fact:nth-child(odd) { background: linear-gradient(200deg, var(--sc) 0 55%, var(--sl0) 55% 100%); }
+body[data-design="557"] .facts .fact .muted { text-transform: uppercase; letter-spacing: .12em; color: var(--onv); opacity: 1; }
+body[data-design="557"] .facts .fact .mono { font-size: clamp(18px, 2.4vw, 24px); }
+
+/* Highlight cards: a sheet with its top corner folded over */
+body[data-design="557"] .hl-grid { gap: 20px; }
+body[data-design="557"] .hl {
+  position: relative; border-radius: 0;
+  background: linear-gradient(165deg, var(--sl0) 0 58%, var(--sl1) 58% 100%);
+  clip-path: polygon(0 0, calc(100% - 40px) 0, 100% 40px, 100% 100%, 0 100%);
+  border-bottom: 4px solid var(--p);
+}
+body[data-design="557"] .hl::before {
+  content: ""; position: absolute; top: 0; right: 0; width: 40px; height: 40px;
+  background: linear-gradient(225deg, transparent 0 50%, var(--o-flap) 50% 100%);
+  pointer-events: none;
+}
+body[data-design="557"] .hl h3 { text-transform: uppercase; letter-spacing: .04em; font-size: 20px; line-height: 1.3; padding-inline-end: 28px; }
+body[data-design="557"] .hl .badge { border-radius: 0; }
+body[data-design="557"] .hl-btn { border-radius: 0; }
+
+/* Demo section: a folder with a tab */
+body[data-design="557"] .demo-sec { border-radius: 0; border-top: 6px solid var(--on); background: linear-gradient(170deg, var(--sl0) 0 70%, var(--sl1) 70% 100%); }
+body[data-design="557"] .demo-sec .chip { border-radius: 0; }
+body[data-design="557"] .demo-frame { border-radius: 0; border: 2px dashed var(--out); }
+body[data-design="557"] .demo-frame iframe { border-radius: 0; }
+
+/* Change list: creased strips with a folded edge */
+body[data-design="557"] .change { position: relative; border-radius: 0; background: linear-gradient(90deg, var(--pc) 0 10px, var(--sl0) 10px 100%); padding-inline-start: 26px; }
+body[data-design="557"] .change::after { content: ""; position: absolute; bottom: 0; right: 0; width: 18px; height: 18px; background: linear-gradient(315deg, var(--surf) 0 50%, var(--o-flap) 50% 100%); pointer-events: none; }
+body[data-design="557"] .chg-group h3 { text-transform: uppercase; letter-spacing: .1em; font-size: 16px; border-bottom: 2px solid var(--on); padding-bottom: 4px; }
+body[data-design="557"] .abar { border-radius: 0; }
+body[data-design="557"] .abar::before { background: linear-gradient(160deg, var(--pc) 0 50%, var(--sc) 50% 100%); }
+body[data-design="557"] .abar-tick { border-radius: 0; }
+
+body[data-design="557"] #update { border-radius: 0; border-inline-start: 8px solid var(--p); }
+body[data-design="557"] .card { border-radius: 0; }
+body[data-design="557"] .navcard { position: relative; border-radius: 0; border: 2px solid var(--on); }
+body[data-design="557"] .navcard::after { content: ""; position: absolute; top: -2px; right: -2px; width: 26px; height: 26px; background: linear-gradient(225deg, var(--surf) 0 50%, var(--on) 50% 100%); pointer-events: none; }
+body[data-design="557"] .navcard.tonal { background: var(--sc); }
+body[data-design="557"] .design-credit { text-transform: uppercase; letter-spacing: .08em; }

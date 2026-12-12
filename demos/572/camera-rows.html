@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: camera recording with one folding row per camera</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.tools .field { flex: 1 1 220px; min-width: 0; }
+.chk { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.chk input { width: 24px; height: 24px; margin: 0; accent-color: var(--p); }
+.place h2 { font-size: 15px; font-weight: 600; color: var(--onv); margin: 8px 0 4px; }
+.cam { display: flex; align-items: stretch; gap: 8px; border-top: 1px solid var(--outv); }
+.cam:first-of-type { border-top: 0; }
+.cam .open { flex: 1 1 auto; min-width: 0; justify-content: space-between; border: 0; border-radius: 12px; color: var(--on); font-weight: 500; text-align: start; padding: 8px 12px; height: auto; }
+.cam .open .nm { overflow-wrap: anywhere; }
+.cam .pause { flex: none; width: 48px; padding: 0; }
+.more { padding: 4px 12px 12px; display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; font-size: 14px; }
+.more dt { color: var(--onv); }
+.more dd { margin: 0; }
+.arrow { transition: transform .15s; }
+[aria-expanded="true"] .arrow { transform: rotate(90deg); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="camera-rows">
+  <h1>One folding row per camera</h1>
+  <p class="muted">Search the pretend cameras, open a row, pause one, and press Refresh now to see open rows stay open.</p>
+
+  <div class="tools">
+    <label class="field" for="q">Search cameras
+      <input type="search" id="q" autocomplete="off">
+    </label>
+    <label class="chk"><input type="checkbox" id="rx"> Use as a pattern</label>
+    <button type="button" id="all">Expand all</button>
+    <button type="button" id="refresh">Refresh now</button>
+  </div>
+  <p class="small" id="count" aria-live="polite"></p>
+
+  <section class="card" id="list" aria-label="Cameras by place"></section>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  function fresh() {
+    return [
+      { id: "c1", name: "Front door", place: "Outside", paused: false, newest: 2, waiting: 0, oldest: "6 days ago" },
+      { id: "c2", name: "Back door", place: "Outside", paused: false, newest: 1, waiting: 1, oldest: "6 days ago" },
+      { id: "c3", name: "Driveway", place: "Outside", paused: false, newest: 4, waiting: 0, oldest: "5 days ago" },
+      { id: "c4", name: "Hall", place: "Inside", paused: false, newest: 3, waiting: 0, oldest: "7 days ago" },
+      { id: "c5", name: "Garage door", place: "Garage", paused: true, newest: 0, waiting: 0, oldest: "3 days ago" }
+    ];
+  }
+  var cams = fresh();
+  var open = {};
+  var q = document.getElementById("q"), rx = document.getElementById("rx");
+  var list = document.getElementById("list"), count = document.getElementById("count");
+  var allBtn = document.getElementById("all");
+
+  function matcher() {
+    var v = q.value.trim();
+    if (!v) return { fn: function () { return true; } };
+    if (rx.checked) {
+      try { var re = new RegExp(v, "i"); return { fn: function (c) { return re.test(c.name) || re.test(c.place); } }; }
+      catch (e) { return { error: "That pattern is not valid. Check its brackets and symbols." }; }
+    }
+    var low = v.toLowerCase();
+    return { fn: function (c) { return c.name.toLowerCase().indexOf(low) >= 0 || c.place.toLowerCase().indexOf(low) >= 0; } };
+  }
+
+  function render(focusId) {
+    var m = matcher();
+    list.innerHTML = "";
+    if (m.error) { count.textContent = m.error; count.className = "small note error"; return; }
+    count.className = "small";
+    var shown = cams.filter(m.fn);
+    var places = [];
+    shown.forEach(function (c) { if (places.indexOf(c.place) < 0) places.push(c.place); });
+    places.forEach(function (p) {
+      var sec = document.createElement("div");
+      sec.className = "place";
+      var h = document.createElement("h2");
+      h.textContent = p;
+      sec.appendChild(h);
+      shown.filter(function (c) { return c.place === p; }).forEach(function (c) {
+        var row = document.createElement("div");
+        row.className = "cam";
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "open"; b.id = "open-" + c.id;
+        b.setAttribute("aria-expanded", String(!!open[c.id]));
+        b.setAttribute("aria-controls", "more-" + c.id);
+        var nm = document.createElement("span");
+        nm.className = "nm";
+        nm.textContent = c.name + (c.paused ? " · Paused" : " · Recording");
+        var ar = document.createElement("span");
+        ar.className = "arrow"; ar.setAttribute("aria-hidden", "true"); ar.textContent = "›";
+        b.appendChild(nm); b.appendChild(ar);
+        b.addEventListener("click", function () { open[c.id] = !open[c.id]; render("open-" + c.id); count.textContent = c.name + (open[c.id] ? " opened." : " folded."); });
+        var pz = document.createElement("button");
+        pz.type = "button"; pz.className = "pause"; pz.id = "pause-" + c.id;
+        pz.setAttribute("aria-label", (c.paused ? "Resume " : "Pause ") + c.name);
+        pz.textContent = c.paused ? "▶" : "❚❚";
+        pz.addEventListener("click", function () { c.paused = !c.paused; render("pause-" + c.id); count.textContent = c.name + (c.paused ? " paused." : " recording again."); });
+        row.appendChild(b); row.appendChild(pz);
+        sec.appendChild(row);
+        if (open[c.id]) {
+          var dl = document.createElement("dl");
+          dl.className = "more"; dl.id = "more-" + c.id;
+          [["Newest", c.paused ? "None while paused" : c.newest + " min ago"], ["Waiting", String(c.waiting)], ["Oldest", c.oldest], ["Keep", "7 days"]].forEach(function (r) {
+            var dt = document.createElement("dt"); dt.textContent = r[0];
+            var dd = document.createElement("dd"); dd.textContent = r[1];
+            dl.appendChild(dt); dl.appendChild(dd);
+          });
+          sec.appendChild(dl);
+        }
+      });
+      list.appendChild(sec);
+    });
+    if (!shown.length) {
+      var p0 = document.createElement("p");
+      p0.className = "muted";
+      p0.textContent = "No camera matches. Clear the search to see all cameras.";
+      list.appendChild(p0);
+    }
+    var anyClosed = shown.some(function (c) { return !open[c.id]; });
+    allBtn.textContent = anyClosed ? "Expand all" : "Fold all";
+    count.textContent = "Showing " + shown.length + " of " + cams.length + " cameras.";
+    if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); }
+  }
+
+  q.addEventListener("input", function () { render(); });
+  rx.addEventListener("change", function () { render(); });
+  allBtn.addEventListener("click", function () {
+    var m = matcher(); if (m.error) return;
+    var shown = cams.filter(m.fn);
+    var anyClosed = shown.some(function (c) { return !open[c.id]; });
+    shown.forEach(function (c) { open[c.id] = anyClosed; });
+    render("all");
+  });
+  document.getElementById("refresh").addEventListener("click", function () {
+    cams.forEach(function (c) { if (!c.paused) c.newest = (c.newest + 1) % 9; });
+    render("refresh");
+    var n = Object.keys(open).filter(function (k) { return open[k]; }).length;
+    count.textContent = "Refreshed. " + n + " open row" + (n === 1 ? " stayed" : "s stayed") + " open.";
+  });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    cams = fresh(); open = {}; q.value = ""; rx.checked = false; render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

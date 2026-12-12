@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the grow light card</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.plant { display: flex; flex-direction: column; gap: 12px; }
+.ph { display: flex; align-items: center; gap: 12px; }
+.leaf { width: 48px; height: 48px; border-radius: 50% 0; background: var(--green); flex: none; }
+.pname { font-size: 22px; line-height: 28px; font-weight: 600; }
+.state { font-weight: 500; }
+.lt { font-size: 18px; line-height: 26px; }
+.changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.changes li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--outv); font-size: 14px; }
+.changes li:first-child { border-top: 0; }
+.changes .tm { font-family: var(--mono); color: var(--onv); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="grow-light">
+  <h1>The grow light card</h1>
+  <p class="muted">Let time pass, open the door or pause the schedule, and watch Light today and Recent changes follow.</p>
+
+  <section class="card plant" aria-labelledby="p-h">
+    <div class="ph"><span class="leaf" aria-hidden="true"></span><div><h2 id="p-h" class="pname">Basil</h2><div class="small muted">Grow light, on hours 06:00 to 20:00</div></div></div>
+    <p class="state" id="state"></p>
+    <p class="lt" id="lt"></p>
+    <div class="bar" role="progressbar" aria-label="Light today" aria-valuemin="0" id="ltbar"><i id="ltfill"></i></div>
+    <p class="small muted">Pretend time: <span class="mono" id="clock"></span></p>
+    <div class="row">
+      <button type="button" class="filled" id="pass">Let 30 minutes pass</button>
+      <button type="button" id="door">Open the door</button>
+      <button type="button" id="sched">Turn the schedule off</button>
+    </div>
+    <h3 class="small muted">Recent changes</h3>
+    <ul class="changes" id="changes"></ul>
+  </section>
+
+  <p class="note" id="status" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var ON = 6 * 60, OFF = 20 * 60, WIN = OFF - ON;
+  var t, lit, doorOpen, schedOn, changes;
+  function init() {
+    t = 14 * 60; lit = 7 * 60 + 40; doorOpen = false; schedOn = true;
+    changes = [{ t: 9 * 60 + 30, c: "Door closed: light on" }, { t: 9 * 60 + 10, c: "Door opened: light off" }, { t: 6 * 60, c: "On hours started: light on" }];
+  }
+  function say(m) { $("status").textContent = m; }
+  function hm(m) { m = ((m % 1440) + 1440) % 1440; var h = Math.floor(m / 60), n = m % 60; return (h < 10 ? "0" : "") + h + ":" + (n < 10 ? "0" : "") + n; }
+  function dur(m) { var h = Math.floor(m / 60), n = m % 60; return h + " h" + (n ? " " + n + " min" : ""); }
+  function inHours() { var d = t % 1440; return d >= ON && d < OFF; }
+  function isOn() { return inHours() && !doorOpen && schedOn; }
+  function log(c) { changes.unshift({ t: t, c: c }); if (changes.length > 10) changes.length = 10; }
+  function render() {
+    $("clock").textContent = hm(t);
+    $("state").textContent = isOn() ? "Light on" : !inHours() ? "Light off: outside the on hours" : doorOpen ? "Light off: the door is open" : "Light off: the schedule is off";
+    $("lt").textContent = "Light today " + dur(lit) + " of " + dur(WIN);
+    $("ltbar").setAttribute("aria-valuemax", String(WIN));
+    $("ltbar").setAttribute("aria-valuenow", String(lit));
+    $("ltbar").setAttribute("aria-valuetext", dur(lit) + " of " + dur(WIN));
+    $("ltfill").style.width = Math.min(100, lit / WIN * 100) + "%";
+    $("door").textContent = doorOpen ? "Close the door" : "Open the door";
+    $("sched").textContent = schedOn ? "Turn the schedule off" : "Turn the schedule on";
+    var ul = $("changes"); ul.innerHTML = "";
+    changes.forEach(function (x) {
+      var li = document.createElement("li");
+      var a = document.createElement("span"); a.className = "tm"; a.textContent = hm(x.t);
+      var b = document.createElement("span"); b.textContent = x.c;
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  $("pass").addEventListener("click", function () {
+    for (var i = 0; i < 30; i++) {
+      var before = inHours();
+      if (isOn()) lit += 1;
+      t += 1;
+      var after = inHours();
+      if (before && !after) log("On hours ended: light off");
+      if (!before && after) { lit = 0; log("On hours started: light " + (isOn() ? "on" : "off")); }
+    }
+    render();
+    say("It is now " + hm(t) + ". Light today: " + dur(lit) + ".");
+  });
+  $("door").addEventListener("click", function () {
+    doorOpen = !doorOpen;
+    log(doorOpen ? "Door opened: light off" : "Door closed: light " + (isOn() ? "on" : "off"));
+    render(); say(doorOpen ? "The door is open, so the light is off and Light today stops counting." : "The door is closed.");
+  });
+  $("sched").addEventListener("click", function () {
+    schedOn = !schedOn;
+    log(schedOn ? "Schedule on: light " + (isOn() ? "on" : "off") : "Schedule off: light off");
+    render(); say(schedOn ? "The schedule is on again." : "The schedule is off.");
+  });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { init(); render(); say("The demo is back at its first state."); });
+  init(); render(); say("It is 14:00 and the light is on.");
+})();
+</script>
+</body>
+</html>

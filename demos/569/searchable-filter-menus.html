@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: filter menus with icons and a search field</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.menu { border: 1px solid var(--outv); border-radius: 20px; background: var(--sl0); padding: 12px; display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.menu-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.menu-search input { flex: 1 1 160px; min-width: 0; min-height: 48px; }
+.chk { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-size: 14px; }
+.chk input { width: 22px; height: 22px; margin: 0; accent-color: var(--p); }
+.opts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow-y: auto; }
+.opts label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; border-radius: 12px; cursor: pointer; }
+.opts label:hover { background: var(--sl2); }
+.opts input { width: 22px; height: 22px; margin: 0; accent-color: var(--p); flex: none; }
+.ic { width: 32px; height: 32px; border-radius: 50%; background: var(--sc); color: var(--on-sc); display: inline-grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+.autos { list-style: none; margin: 0; padding: 0; }
+.autos li { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--outv); padding: 6px 0; flex-wrap: wrap; }
+.autos li:first-child { border-top: 0; }
+.cnt { font-size: 13px; color: var(--onv); }
+.err { color: var(--err); font-size: 13px; flex-basis: 100%; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="searchable-filter-menus">
+  <h1>Filter menus with icons and a search field</h1>
+  <p class="muted">Open the Area filter on a pretend Automations page, search it, and tick areas to filter the list.</p>
+
+  <div class="row">
+    <button type="button" class="chip" id="chip" aria-expanded="false" aria-controls="menu">Area</button>
+  </div>
+
+  <div class="menu" id="menu" hidden>
+    <div class="menu-search">
+      <label class="sr-only" for="ms">Search areas</label>
+      <input type="search" id="ms" placeholder="Search areas" autocomplete="off">
+      <label class="chk"><input type="checkbox" id="pat"> Pattern</label>
+      <span class="cnt" id="mcount"></span>
+      <span class="err" id="merr" hidden></span>
+    </div>
+    <ul class="opts" id="opts"></ul>
+    <div class="row" id="nomatch" hidden><span class="small muted">No area matches this search.</span><button type="button" id="clear-s">Clear search</button></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="filled" id="close">Done</button></div>
+  </div>
+
+  <section class="card" aria-labelledby="au-h">
+    <h2 id="au-h" class="small">Automations</h2>
+    <ul class="autos" id="autos"></ul>
+  </section>
+  <p class="small" id="live" aria-live="polite"></p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var AREAS = ["Back garden", "Bathroom", "Bedroom", "Garage", "Hall", "Kids room", "Kitchen", "Laundry", "Living room", "Office", "Porch", "Shed"];
+  var AUTOS = [
+    { name: "Kitchen lights at sunset", area: "Kitchen" },
+    { name: "Bathroom fan after shower", area: "Bathroom" },
+    { name: "Garage door left open", area: "Garage" },
+    { name: "Hall light on arrival", area: "Hall" },
+    { name: "Kids room night light", area: "Kids room" },
+    { name: "Shed heater frost guard", area: "Shed" },
+    { name: "Office lamp on workdays", area: "Office" }
+  ];
+  var chosen = [], openedWith = [];
+  var chip = document.getElementById("chip"), menu = document.getElementById("menu"), ms = document.getElementById("ms");
+  var pat = document.getElementById("pat"), opts = document.getElementById("opts"), mcount = document.getElementById("mcount");
+  var merr = document.getElementById("merr"), nomatch = document.getElementById("nomatch"), live = document.getElementById("live");
+
+  function initials(a) { return a.split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase(); }
+  function renderMenu() {
+    var q = ms.value.trim(), test;
+    merr.hidden = true;
+    if (!q) test = function () { return true; };
+    else if (pat.checked) {
+      try { var re = new RegExp(q, "i"); test = function (a) { return re.test(a); }; }
+      catch (e) { merr.hidden = false; merr.textContent = "This pattern is not valid, so it is not used."; test = function () { return true; }; }
+    } else { var low = q.toLowerCase(); test = function (a) { return a.toLowerCase().indexOf(low) >= 0; }; }
+    var order = openedWith.concat(AREAS.filter(function (a) { return openedWith.indexOf(a) < 0; }));
+    var shown = order.filter(test);
+    opts.innerHTML = "";
+    shown.forEach(function (a) {
+      var li = document.createElement("li");
+      var lab = document.createElement("label");
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = chosen.indexOf(a) >= 0;
+      cb.addEventListener("change", function () {
+        if (cb.checked) chosen.push(a); else chosen = chosen.filter(function (x) { return x !== a; });
+        renderList();
+      });
+      var ic = document.createElement("span"); ic.className = "ic"; ic.setAttribute("aria-hidden", "true"); ic.textContent = initials(a);
+      lab.appendChild(cb); lab.appendChild(ic); lab.appendChild(document.createTextNode(a));
+      li.appendChild(lab); opts.appendChild(li);
+    });
+    mcount.textContent = shown.length + " of " + AREAS.length;
+    nomatch.hidden = shown.length > 0;
+    live.textContent = q ? shown.length + " area" + (shown.length === 1 ? " matches" : "s match") + " the search." : "";
+  }
+  function renderList() {
+    var list = document.getElementById("autos");
+    list.innerHTML = "";
+    var shown = AUTOS.filter(function (a) { return !chosen.length || chosen.indexOf(a.area) >= 0; });
+    shown.forEach(function (a) {
+      var li = document.createElement("li");
+      li.appendChild(document.createTextNode(a.name));
+      var b = document.createElement("span"); b.className = "badge"; b.textContent = a.area;
+      li.appendChild(b); list.appendChild(li);
+    });
+    chip.textContent = chosen.length ? "Area: " + chosen.length + " chosen" : "Area";
+    chip.setAttribute("aria-pressed", String(chosen.length > 0));
+    live.textContent = "Showing " + shown.length + " of " + AUTOS.length + " automations.";
+  }
+  function openMenu() {
+    openedWith = AREAS.filter(function (a) { return chosen.indexOf(a) >= 0; });
+    menu.hidden = false; chip.setAttribute("aria-expanded", "true");
+    ms.value = ""; renderMenu(); ms.focus();
+    if (openedWith.length) live.textContent = "The areas chosen before are listed first.";
+  }
+  function closeMenu() { menu.hidden = true; chip.setAttribute("aria-expanded", "false"); chip.focus(); renderList(); }
+
+  chip.addEventListener("click", function () { if (menu.hidden) openMenu(); else closeMenu(); });
+  ms.addEventListener("input", renderMenu);
+  pat.addEventListener("change", renderMenu);
+  document.getElementById("clear-s").addEventListener("click", function () { ms.value = ""; renderMenu(); ms.focus(); });
+  document.getElementById("close").addEventListener("click", closeMenu);
+  menu.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    chosen = []; openedWith = []; pat.checked = false; ms.value = ""; menu.hidden = true; chip.setAttribute("aria-expanded", "false"); renderList();
+  });
+  renderList();
+})();
+</script>
+</body>
+</html>

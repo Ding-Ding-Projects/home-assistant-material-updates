@@ -1,0 +1,192 @@
+{
+  "build": 735,
+  "headline": "Actions queue behind a backup or update, and every camera recording gets a page of its own",
+  "summary": "Build 735 is a large release, with 157 changes since build 591. Buttons that used to go grey or fail while a backup or an update ran now put the action in a Queue that runs it by itself afterwards, updates can wait for a backup and start on their own, and a busy or silent Supervisor is met with retries you can set and a restart dialog that explains what to do. Camera recordings get a Recordings page to browse, play, download, back up and delete them, backups can take video recordings on their own and keep left-out recordings on restore, and recordings can be kept only in the cloud once the upload is checked. You can also open a page beside the one you are on, send urgent notifications, and see how much light a plant has had today. Core moves to 2026.12.2 and Supervisor to 2026.12.3 for a security fix that replaces a JSON library with known critical flaws.",
+  "summary_yue": "735 版係一個大版本，由 591 版到而家有 157 項更改。以前備份或者更新做緊嘅時候，有啲掣會變灰或者彈錯；而家會將個動作放入「隊列」，做完前面嗰樣就自己幫你做。更新可以等備份做完先自己開始；Supervisor 忙或者冇反應，會自動再試，試幾多次你可以自己揀，重新啟動嘅對話框亦會講清楚點算。鏡頭錄影有咗自己嘅「錄影」頁，可以瀏覽、播放、下載、備份同刪除；備份可以淨係揀錄影嚟備份，還原時唔會刪走冇備份到嘅錄影；上載核對過之後，仲可以揀只喺雲端保留錄影。另外，你可以喺而家睇緊嗰頁旁邊打開另一頁、發緊急通知，又睇到盆植物今日照咗幾耐燈。Core 升到 2026.12.2，Supervisor 升到 2026.12.3，係為咗一個保安修正：換走咗一個有嚴重漏洞嘅 JSON 程式庫。",
+  "highlights": [
+    {
+      "id": "action-queue",
+      "title": "Actions wait in a Queue instead of failing while a backup or update runs",
+      "areas": ["interface", "core"],
+      "what": "Buttons that used to go grey or fail with try again later while a backup, an update or another Supervisor job ran now offer to queue the action, and Home Assistant runs it by itself right after. New backup reads Queue a backup while a backup runs, the restore dialog offers Restore after it, and starting, stopping, restarting, rebuilding, installing or removing an app offers the queue when the Supervisor is busy. Settings > System > Queue shows what is running now, what needs you, what waits in each lane with Move up and Move down, and what finished today. When what an action waited for fails, the action is not run: it waits under Needs you with Try again, Run now and Cancel, and keeps its place.",
+      "what_yue": "以前備份、更新或者其他 Supervisor 工作做緊嗰陣，有啲掣會變灰，或者彈「遲啲再試」；而家會問你要唔要排隊，前面做完 Home Assistant 就自己做。備份緊嘅時候，「新備份」會變成「排隊做備份」；還原對話框有「做完先還原」；Supervisor 忙嘅時候，開、停、重新啟動、重建、安裝或者移除附加程式都可以排隊。「設定 > 系統 > 隊列」顯示而家做緊乜、邊樣要你處理、每條隊等緊乜（可以上移下移），同今日做完咗乜。如果佢等緊嗰樣失敗咗，個動作唔會做，會放喺「要你處理」，有「再試」、「即刻做」同「取消」，位置保留。",
+      "why": "You no longer have to watch a backup and come back to press the button again once it ends.",
+      "try": [
+        "Press Back up now, then press Restart app while the pretend backup runs and choose Queue it.",
+        "Queue a second action, then use Move up, Move down or Cancel in the Queue list.",
+        "Let the backup finish. The queued actions start one at a time by themselves. Then press Start again, tick Make the backup fail, back up and queue an action to see Needs you."
+      ],
+      "sha": ["c1a872bc8"],
+      "demo": "demos/735/action-queue.html"
+    },
+    {
+      "id": "waiting-updates",
+      "title": "Updates wait for a backup and start by themselves, and a busy Supervisor is asked again",
+      "areas": ["interface", "core"],
+      "what": "An update pressed while a backup runs or another update installs can go on a waiting list. The update sheet offers Update after backup, shows what a queued update waits for and has Don't wait for it. The list is stored, so it keeps going with the page closed and after restarts, and updates start one at a time once nothing has run for 30 seconds. When the Supervisor answers that it is not ready, the update is sent again by itself, with Try now and Stop trying, and a new When the Supervisor is busy card on the Updates page sets the number of tries, a first wait that doubles each time and the longest wait, with the total shown. The Core row now follows its own step in the update queue, and a step that seems stuck can be stopped with Stop waiting.",
+      "what_yue": "備份做緊或者另一個更新裝緊嘅時候撳更新，而家可以放入等候名單。更新面板有「備份完先更新」，會顯示排緊隊嘅更新等緊乜，仲有「唔使等」。名單係儲存咗嘅，就算熄咗頁面或者重新啟動都會繼續；一段時間冇嘢做（三十秒）之後，就逐個開始。Supervisor 話佢未準備好，更新會自己再送，有「即刻試」同「唔好再試」；更新頁仲多咗張「Supervisor 忙嘅時候」卡，可以揀試幾多次、第一次等幾耐（之後每次加倍）同最長等幾耐，仲會計埋總共等幾耐。Core 嗰行而家跟住佢喺更新隊列入面嗰一步行；好似卡住咗嘅一步，可以撳「唔好再等」停佢。",
+      "why": "An update pressed at the wrong moment used to be held back, or end on a red did not start card that someone had to notice.",
+      "try": [
+        "Press Back up now, then press Update after backup on the Core update. It waits and starts by itself when the backup ends.",
+        "In When the Supervisor is busy, change the number of tries or the first wait. The schedule and total wait change with it.",
+        "Turn on Pretend the Supervisor is busy and update. The next try is shown on a 24-hour clock, with Try now and Stop trying."
+      ],
+      "sha": ["e23cef810", "4c1f4da98", "d6a5994b2", "7df6acf2d"],
+      "demo": "demos/735/waiting-updates.html"
+    },
+    {
+      "id": "supervisor-not-answering",
+      "title": "When the Supervisor does not answer, the restart dialog explains and offers Force restart",
+      "areas": ["interface", "core"],
+      "what": "When Restart, Reboot or Shut down fails because the Supervisor does not answer, the restart dialog now opens a sheet instead of a short error. It asks the Supervisor again every 15 seconds, offers the failed action once the Supervisor is back, and lists the steps: wait, Force restart, Reboot the machine, and the console commands. Force restart and Reboot go from Core straight to the host system, not through the Supervisor. Both are for administrators only, use the two-key confirmation and are logged, and they are hidden when the host does not offer them.",
+      "what_yue": "撳「重新啟動」、「重新開機」或者「關機」，如果因為 Supervisor 冇反應而失敗，重新啟動對話框而家會打開一張說明，唔再淨係彈一句錯誤。佢每十五秒再問 Supervisor 一次，Supervisor 返嚟就俾你再做頭先失敗嗰樣，仲會列出步驟：等、強制重新啟動、重新開機，同埋主控台指令。強制重新啟動同重新開機係由 Core 直接叫主機做，唔經 Supervisor；兩樣都只限管理員、要兩條鎖匙確認，而且會記錄低。主機唔支援嘅話，呢兩個掣會收埋。",
+      "why": "A short error left people with no idea what to do when the Supervisor stopped answering.",
+      "try": [
+        "Press Restart. The pretend Supervisor does not answer and the sheet opens, counting down to its next try.",
+        "Press Force restart and confirm with both keys. The log line appears.",
+        "Press Start again, press Restart, then press Let the Supervisor answer. The sheet offers Restart again."
+      ],
+      "sha": ["a40e1f9e7"],
+      "demo": "demos/735/supervisor-not-answering.html"
+    },
+    {
+      "id": "recordings-browser",
+      "title": "A Recordings page to browse, play, download, back up and delete every recording",
+      "areas": ["interface", "core"],
+      "what": "Settings > System > Recordings lists every recording, event clip and event picture of every camera and recording place, in a grid, a list or a timeline, with date chips, a search that takes patterns, and filters. Each card and row shows a small still, also for a recording kept only at the destination. The timeline can show every loaded day side by side with Fit, 1 day and 6 h zoom, keeps camera and day names in sight while you scroll, and draws event marks as a thin strip so they no longer hide the recordings. The player has scrubbing, event marks, speeds from 0.25x to 16x, frame steps, picture in picture and full screen. Chosen recordings can be downloaded, backed up or deleted behind the two-key confirmation. The Camera recording page has a Browse recordings button, and the Video recordings tab of Backups links here.",
+      "what_yue": "「設定 > 系統 > 錄影」列出每部鏡頭、每個錄影地方嘅所有錄影、事件片段同事件相，可以用格仔、清單或者時間線睇，有日期籌碼、可以用樣式嘅搜尋同篩選。每張卡同每行都有張細預覽圖，連淨係喺目的地先有嘅錄影都有。時間線可以將載入咗嘅每一日並排顯示，有「適合」、「1 日」同「6 小時」縮放；捲動嘅時候鏡頭名同日子名都唔會走，事件標記而家畫成一條幼帶，唔會遮住錄影。播放器可以拖、睇事件標記、由 0.25 倍到 16 倍速、逐格行、子母畫面同全螢幕。揀咗嘅錄影可以下載、備份或者刪除，刪除要兩條鎖匙確認。「鏡頭錄影」頁有「瀏覽錄影」掣，備份入面嘅「影片錄影」分頁亦會連過嚟。",
+      "why": "Recordings were spread over cameras and places, with no single page to find, watch or tidy them.",
+      "try": [
+        "Choose a camera chip or type in the search, then switch between Grid, List and Timeline.",
+        "Open a recording and press Play. The position moves along; change the speed or step one frame.",
+        "Choose two recordings and press Delete, then confirm with both keys. They leave the list."
+      ],
+      "sha": ["1053b4d41", "64c6727ff", "7abf6910b", "baf0b96a5", "0d39c24f4", "2271dd5ae", "22b0bab99", "ae1d099f3", "c35e0f877", "5aab63c4a"],
+      "demo": "demos/735/recordings-browser.html"
+    },
+    {
+      "id": "video-recordings-backups",
+      "title": "Backups take video recordings on their own, and restores keep the ones left out",
+      "areas": ["interface", "core", "supervisor"],
+      "what": "The Backup data card has a Video recordings switch with all or chosen cameras, and the size estimate counts those files. Backups can now take video recordings without the rest of Media, and a new Video recordings tab lists every recording by camera, with filters, and backs up chosen files on their own. Recordings saved inside the settings folder now follow the switch instead of going into every backup, and are marked Saved with the Home Assistant settings. With Media off and Video recordings on for all cameras, a backup takes only the camera recording folders, not your other videos. Restoring Media or Share now keeps the camera recordings the backup left out instead of deleting them.",
+      "what_yue": "「備份資料」卡多咗個「影片錄影」開關，可以揀全部或者指定鏡頭，估計大細亦會計埋呢啲檔案。備份而家可以淨係帶錄影，唔使連成個「媒體」一齊。新嘅「影片錄影」分頁按鏡頭列出所有錄影，有篩選，可以淨係備份揀咗嘅檔案。存喺設定資料夾入面嘅錄影，而家會跟呢個開關，唔再次次都入晒備份，仲會標明「同 Home Assistant 設定一齊儲存」。「媒體」閂咗而「影片錄影」揀咗全部鏡頭嘅時候，備份只會帶鏡頭錄影嘅資料夾，唔會帶埋你自己啲片。還原「媒體」或者「共享」嘅時候，備份冇帶嘅鏡頭錄影會留低，唔會俾人刪走。",
+      "why": "Camera footage can be very large; it used to ride along in every backup, take your own videos with it, or be wiped by a restore.",
+      "try": [
+        "Turn Video recordings on and choose Chosen cameras. Pick one camera and watch the size estimate change.",
+        "Turn Media off and Video recordings on. The contents read Video recordings from Media, without your own videos.",
+        "Press Restore this backup. The recordings the backup left out stay on the machine."
+      ],
+      "sha": ["5b88ea2e2", "ad01f6660", "9968fe967", "6fd0973f1"],
+      "demo": "demos/735/video-recordings-backups.html"
+    },
+    {
+      "id": "cloud-only-recordings",
+      "title": "Keep recordings only in the cloud once the upload is checked",
+      "areas": ["interface", "core"],
+      "what": "On Where recordings go, the This system switch was drawn but locked; it now works. Turning it off asks first. Then once an hour a batch removes local recordings that a cloud place holds with the same size and checksum. A recording that was never sent, a missing cloud copy, a different size, a different checksum or no checksum at all keeps the file. If a cloud place does not answer, the batch stops with nothing removed, and with no cloud place turned on and running, nothing is removed and the card says so. Turning the switch on again stops the batches.",
+      "what_yue": "「錄影放喺邊」入面嗰個「呢部機」開關，以前畫咗出嚟但鎖住，而家用得。閂佢之前會先問你。之後每個鐘做一批：雲端有同樣大細、同樣校驗碼嘅錄影，先會喺本機刪走。未上載過、雲端冇副本、大細唔同、校驗碼唔同，或者根本冇校驗碼，檔案都會留低。雲端冇反應，嗰批就停，乜都唔刪；冇開住而又行緊嘅雲端地方，就乜都唔刪，張卡會講明。再開返呢個開關，就唔會再做。",
+      "why": "Recordings fill a small disk quickly, but removing the local copy is only safe once the cloud copy is known to match.",
+      "try": [
+        "Turn This system off and confirm.",
+        "Press Run this hour's batch. Matching recordings are removed here; each kept one says why.",
+        "Turn off The cloud place answers and run a batch again. It stops with nothing removed."
+      ],
+      "sha": ["36f98e873"],
+      "demo": "demos/735/cloud-only-recordings.html"
+    },
+    {
+      "id": "pages-beside",
+      "title": "Open a page beside the page you are on",
+      "areas": ["interface"],
+      "what": "A tab's menu now ends with Open beside, also on Ctrl Alt Right, and Open in a new window. On a wide window the page opens in a side workspace on the right, with its own tabs and Close beside, and the page in use narrows to make room while keeping at least 360 pixels. The divider resizes the workspace by drag or with the arrow keys. Two pages beside can sit one above the other or as tabs, the workspace can float and be docked again, and a page beside can be swapped with the page you are on. On a phone a page beside opens as a sheet from the bottom. Each page beside keeps its own address, so the main page no longer moves with it, and it is listed by its name.",
+      "what_yue": "分頁嘅選單最尾多咗「喺旁邊打開」（亦可以撳 Ctrl Alt 右）同「喺新視窗打開」。闊視窗嘅話，個頁會喺右邊一個工作區打開，有自己嘅分頁同「閂埋旁邊」，而家用緊嗰頁會收窄讓位，但最少保留 360 像素。中間條分隔線可以拖，亦可以用方向鍵調闊窄。旁邊兩頁可以上下疊，或者變分頁；工作區可以浮起再放返埋位，旁邊嗰頁亦可以同而家嗰頁對調。手機上，旁邊嗰頁會由底部彈出。每個旁邊嘅頁都有自己嘅網址，主頁唔會再跟住郁，而且會用名顯示。",
+      "why": "Comparing two pages, such as a map and a history graph, meant switching back and forth.",
+      "try": [
+        "Choose History in the tab list and press Open beside.",
+        "Move the divider with the arrow keys, or press Swap to trade places with the main page.",
+        "Open a second page beside and switch between Stacked and Tabs, then press Close beside."
+      ],
+      "sha": ["a5e578ef4", "b54988a19"],
+      "demo": "demos/735/pages-beside.html"
+    },
+    {
+      "id": "urgent-notifications",
+      "title": "Urgent notifications, and Update now on an urgent Core alert",
+      "areas": ["interface", "core"],
+      "what": "The automation editor has three new actions under Home Assistant Alerts: Show urgent notification, Clear urgent notification and Check for alerts now. The Show urgent notification form has a live preview of the critical card that follows the title, message and link as you type, and says whether it also goes to the notification centre. A published alert about Home Assistant itself that names a fixed version now shows as critical, and in Repairs it has Update now, which installs the Core update, with a backup when supported, and shows its progress under the alert. Every update progress card now names the version it goes from and to. The sidebar also gains a More pages row that folds the pages you have hidden.",
+      "what_yue": "自動化編輯器喺「Home Assistant 警報」下面多咗三個動作：「顯示緊急通知」、「清除緊急通知」同「即刻檢查警報」。「顯示緊急通知」嘅表格有即時預覽，你打標題、訊息同連結，張緊急卡就跟住變，仲會講明會唔會同時送去通知中心。有關 Home Assistant 本身、又講明邊個版本修正咗嘅警報，而家會當緊急顯示；喺「修復」入面仲有「即刻更新」，會安裝 Core 更新（支援嘅話會先備份），喺警報下面顯示進度。每張更新進度卡而家都會寫明由邊個版本更新去邊個版本。側邊欄亦多咗一行「更多頁面」，將你收埋咗嘅頁摺埋一齊。",
+      "why": "An alert that needs action soon used to look like any other notice and could be missed.",
+      "try": [
+        "Type a title and a message. The preview of the critical card follows as you type.",
+        "Turn Also send to the notification centre on or off and press Run action.",
+        "In Repairs, press Update now on the Core alert. The progress names the version it goes from and to."
+      ],
+      "sha": ["becb7bb7d", "e4981c0e4"],
+      "demo": "demos/735/urgent-notifications.html"
+    },
+    {
+      "id": "grow-light",
+      "title": "The grow light card shows Light today and its recent changes",
+      "areas": ["interface", "core"],
+      "what": "A new Light today sensor counts the minutes the plug has been on during the current on hours. It survives restarts and starts again with each window. The grow light card shows a line such as Light today 8 h 10 min of 14 h with a bar, and the full card lists the last ten changes with their cause: on hours started or ended, door opened or closed, schedule off or on. Because the card already names the plant, its parts now read Light today rather than the plant's device name in front.",
+      "what_yue": "新嘅「今日照燈」感應器會計返插頭喺今次開燈時段入面開咗幾多分鐘，重新啟動都唔會唔見，每個新時段就由零計起。植物燈卡會顯示好似「今日照燈 8 小時 10 分（共 14 小時）」咁嘅一行同一條進度條；完整版張卡仲會列出最近十次變化同原因：開燈時段開始或者完、門開咗或者閂咗、時間表停咗或者開返。因為張卡本身已經寫咗植物名，入面每部分而家直接叫「今日照燈」，前面唔再加植物嘅裝置名。",
+      "why": "You can see at a glance whether the plant got its light today, and why the light went on or off.",
+      "try": [
+        "Press Let 30 minutes pass a few times. Light today and its bar grow.",
+        "Press Open the door. The light goes off, the time stops counting and the change is listed with its cause.",
+        "Close the door and turn the schedule off and on. Each change appears at the top of Recent changes."
+      ],
+      "sha": ["99dd5c3d1", "cc3cdf731"],
+      "demo": "demos/735/grow-light.html"
+    },
+    {
+      "id": "smaller-fixes",
+      "title": "Smaller fixes you will notice",
+      "areas": ["interface"],
+      "what": "A 3D printer's Pause, Resume and Stop buttons work even if they were never pressed before, since only an unavailable button now counts as one that cannot be pressed. Devices and Repairs show a plain puzzle-piece icon when an integration has no brand image. The Backups tile on the settings home shows how many backups there are, and the host buttons in the backups list now open Host this backup. The footer tip about right-clicking can be closed for good. The automation editor puts Run now and Check in its header beside Save. Page tables can be exported as an Excel workbook. Every dialog has Recent changes with Undo. A new Did you clean the mess yet? reminder offers Cleaned, Remind me in 3 hours and Turn off. A lock can no longer shut its own unlock screen.",
+      "what_yue": "3D 打印機嘅「暫停」、「繼續」同「停止」掣，就算從來未撳過都用得，因為而家只有「無法使用」嘅掣先當係撳唔到。整合冇品牌圖嘅話，「裝置」同「修復」會顯示一個簡單嘅砌圖圖示。設定主頁嘅「備份」格會顯示有幾多個備份；備份清單入面嘅「寄存」掣而家打得開「寄存呢個備份」。頁尾教你撳右鍵嘅提示可以永久閂咗佢。自動化編輯器將「立即執行」同「檢查」放咗喺頂部，喺「儲存」旁邊。頁面嘅表格可以匯出做 Excel 檔。每個對話框都有「最近更改」，可以還原。新嘅「執咗手尾未？」提醒有「執咗」、「三個鐘之後再提我」同「唔好再提」。鎖亦唔會再鎖死自己嘅解鎖畫面。",
+      "why": "Each one removes a small snag that got in the way of everyday use.",
+      "try": [
+        "Choose Printer card and press Pause while the button state is unknown. It works; switch the state to unavailable and it cannot be pressed.",
+        "Choose Dialog and change two settings, then press Undo on one of them in Recent changes.",
+        "Choose Reminder and press Let 3 hours pass. The reminder appears with Cleaned, Remind me in 3 hours and Turn off."
+      ],
+      "sha": ["a232fe241", "9b32a0a17", "18605b6ac", "33f6a0669", "684fc3e39", "19b17bd1b", "9c69b7140", "5e0b4c3da", "68aa17b51", "713d9e2e2", "ef82684c6"],
+      "demo": "demos/735/smaller-fixes.html"
+    }
+  ],
+  "other": [
+    { "title": "Core moves to 2026.12.2 and Supervisor to 2026.12.3, replacing a JSON library that has critical flaws with a patched one", "sha": ["620462721"] },
+    { "title": "Home Assistant 2026.12 source updates are brought in, keeping Material's own update feed, privacy choices and tools", "sha": ["eee9d4093"] },
+    { "title": "The built-in release notes for Core, Supervisor and the operating system open the matching page of the updates site", "sha": ["47590fb3f", "c0d1913cc"] },
+    { "title": "Tailored editors for the actions, triggers and condition that Core 2026.12 added, and for the eBUSd write step and yearly statistics", "sha": ["2bedc1aa3", "60c663d0b"] },
+    { "title": "Automation editor fixes: dragging steps past the add-here slots, no jump to the top on iPhones, and steps Core used to refuse", "sha": ["b111fa9a5", "aae70121c", "72666c512"] },
+    { "title": "Finished designs for SSH access, restoring while Home Assistant prepares, the Updates page ready card and package files", "sha": ["3300c70cc"] },
+    { "title": "3D printers reconnect at a new address and are added in two steps, cards with no printer set offer a printer picker, filter menus show loading and errors, and the card editor preview stays in view on a phone", "sha": ["757bdccb2", "3cf935db4"] },
+    { "title": "Page header tools behind one Page tools button, Settings listed once in the side pane, and an off light's brightness bar says it is off", "sha": ["a604dd674"] },
+    { "title": "One search per page header, the theme found from the search of everything, and the search tip now names Ctrl+Shift+F", "sha": ["7cc548409", "3757208a5"] },
+    { "title": "Wider letter spacing for reading now reaches all text, and the profile's Localization settings have information buttons", "sha": ["06d198fa3", "2ebbd754a"] },
+    { "title": "List statistics start folded, the Pick up where you left off bar stays clear of action bars and settles after a resize, and Remind me every gets worked examples", "sha": ["4839e98d4", "2be26c5d0", "6f80f3860"] },
+    { "title": "Scroll and touch fixes: a rounded docked media player, wrapping label chips and larger edit buttons", "sha": ["dd71f5bd2"] },
+    { "title": "School mode's rules line up at the same edge", "sha": ["15c4f79f9"] },
+    { "title": "Material 3 motion timings added to the theme, with a reduced-motion path", "sha": ["8f3a88575"] },
+    { "title": "A Glass and Frosted surface style was added and then taken back out; the app keeps its earlier surfaces", "sha": ["2a23e743c", "116f05a54", "8277c5979"] },
+    { "title": "Stored settings sorted into those that sync and those that stay in the browser", "sha": ["3cc6c34c1"] },
+    { "title": "A local backup copy is removed only after its ID, size and checksum are checked", "sha": ["dff17d5fd"] },
+    { "title": "Duplicate labels from upstream templates removed", "sha": ["9fcd95e0e"] },
+    { "title": "Product demo: sample data for grow lights, printers, repairs, SSH and recording, a running demo backup, and pages beside loading the right page", "sha": ["c6ff5af07", "9d81d4112", "2c1f05527", "95d79bea5"] },
+    { "title": "Cantonese wording for new text, and the frontend tests passing again", "sha": ["0bc7ef3d2", "22c6afccf", "98906181f", "f376fc002"] },
+    { "title": "Camera recording tests each use their own staging folder", "sha": ["5ef4365b4"] },
+    { "title": "Design boards for the queue, waiting updates, the Supervisor sheet, recordings, backups, pages beside, urgent notifications, the whole app and the builders", "sha": ["656ed542b", "2c7c2fa52", "900044763", "1c8a3521e", "a83132b9f", "225d25e8e", "24ced097c", "cf667c0d0", "5d9998fc4", "c3d05ef37", "d208c9bcf", "904f7053d"] },
+    { "title": "Deploy Assistant: an Installer studio that builds, tests and reads back Windows installers", "sha": ["d5a96da7d", "40b710d11", "c50b671df", "9b6929533", "3d7a7c75a", "5b2698496", "cea93029d", "79f28ee38", "dcc5bf77e", "6421ebcd0"] },
+    { "title": "Deploy Assistant: a web app builder with local, SSH and registry deploys, its own save history, and a copy on the project page", "sha": ["91d66e9f9", "a1ae8b5b9", "32c03ab23", "462667c44", "d5c631405"] },
+    { "title": "Deploy Assistant and project page: a docked layout for every page", "sha": ["e58fa1ed0", "e32ab7764"] },
+    { "title": "Deploy Assistant: Quick pack makes and adds to virtual disks, with checked copies", "sha": ["68a09cab9", "a7c608bf2", "8cc0a47c8", "7edcbf987", "af2c27ccd", "4beb2e3be", "f868c26df", "8c822f262", "a5488f9c6", "b21c45758"] },
+    { "title": "Deploy Assistant: a Types and JSON tab", "sha": ["454bf0f49"] },
+    { "title": "Deploy Assistant: drop helpers beside path boxes, and its command on the user PATH with install checks", "sha": ["5d196a8d1", "95bde9d41", "63c2c0159", "d88f4958e", "ccb912a08"] },
+    { "title": "Hosting setup asks its questions in a menu on Linux, macOS and Windows", "sha": ["d5b83a29c", "defaabfe9"] },
+    { "title": "Release publishing, line counts, a phone-size PDF of the guides, a README recording and the project site download card", "sha": ["284234ae5", "3658aa6ff", "1106ec6cd", "8d001d9b6", "745cd918b", "b18f79ffd", "1587f2c48", "003ee0ca9"] },
+    { "title": "Documentation, status records and handoff notes", "sha": ["17fb0f84d", "39c0212f3", "3fef0859f", "4e0fc4aa3", "e85a85f4b", "89a739c09", "c2f15b095", "0577a41bf", "ad3f2529f", "aa43c4423", "9cd9f6659", "5fd9e899f", "30a453cd3", "93ace2b00", "1dd6ba119", "d7afcfb8f", "f154b8549", "b0cdba297", "6d1a91730", "805bc18db", "689f3b148", "151612b31", "f2a3c1d54", "afea54057", "466e468ff", "9687546b2"] }
+  ],
+  "design": { "name": "Broadsheet", "name_yue": "大報頭版" }
+}

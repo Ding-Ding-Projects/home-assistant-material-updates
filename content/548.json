@@ -1,0 +1,45 @@
+{
+  "build": 548,
+  "headline": "Updates show the true run time, offer the last step, and keep phone row buttons together",
+  "summary": "Build 548 repairs the small faults left by the browser check of build 547. After an update that included Core, the run time is now read properly, marked about when it is estimated and at least when an end is unknown, instead of a time far too short. A stranded run with one step left now offers to update that item. On a phone, the buttons after a name stay together at the end of the row. No confirmation changed, and build 548 had not been seen in a browser when it was published.",
+  "summary_yue": "548 版執好 547 版瀏覽器檢查留低嘅細毛病。更新入面有 Core 嗰陣，成個過程用咗幾耐而家計得啱：估出嚟嘅會寫「大約」，真係唔知幾時完就寫「最少」，唔會再出個短到離譜嘅數。卡住嘅更新淨返一步，而家會俾你直接更新嗰樣嘢。手機上，名後面啲掣會擺埋一齊喺行尾。冇改過任何確認步驟；548 版出嘅時候仲未喺瀏覽器睇過。",
+  "highlights": [
+    {
+      "id": "run-time",
+      "title": "True run time, one step left, and phone row buttons kept together",
+      "areas": ["interface"],
+      "what": "After an update that included Core, the summary could say the whole run took 0:43 when it took about 2:34, and the Core row showed no time. Core's end is now taken from its own change time, or from the moment the connection came back, marked about. If an end is truly unknown, the line says at least, never a wrong number. A stranded run with a single waiting step used to offer only Clear this run. It now also offers Update with the item's name, which does exactly what that row's own Update button does. On a phone, the buttons after a name move as one group to the end of the row, in their wide-screen order. A watching browser no longer says finished while a row still says updating, and a stranded run with nothing installing shows a still icon instead of a ring that reads as a spinner.",
+      "what_yue": "更新入面有 Core 嗰陣，摘要可能話成個過程用咗 0:43，其實用咗大約 2:34，Core 嗰行仲冇時間。而家 Core 幾時完，會用佢自己嘅改變時間，或者連線返嚟嗰一刻（寫明「大約」）。真係唔知幾時完，就寫「最少」，絕對唔會寫錯數。卡住嘅更新淨返一步嗰陣，以前只有「清除呢次執行」，而家仲有「更新」加嗰樣嘢個名，做嘅嘢同嗰行自己個更新掣一模一樣。手機上，名後面啲掣會成組擺去行尾，次序同闊螢幕一樣。旁觀嘅瀏覽器唔會再喺仲有一行寫住「更新緊」嗰陣講「完成」；卡住而冇嘢安裝緊，會顯示一個靜止圖示，唔再係個睇落似轉緊嘅圈。",
+      "why": "A run time that is far too short, a dead end with one step left, or a button stranded on a line of its own all make the Updates page harder to trust.",
+      "try": [
+        "Choose Build 547 and press Finish the pretend run. The whole run reads 0:43 and Core shows no time.",
+        "Choose Build 548 and try each way Core's end is known. Read the time, about, or at least.",
+        "Open the other tabs to update the last step of a stranded run and to make a pretend phone narrower."
+      ],
+      "sha": ["7650c522a"],
+      "demo": "demos/548/run-time.html",
+      "more_demos": [
+        {
+          "title": "One step left offers Update",
+          "demo": "demos/548/one-step-left.html",
+          "try": [
+            "Choose Build 547. Only Clear this run is offered beside the row's own button.",
+            "Choose Build 548 and press Update Matter Server.",
+            "The step updates the same way its own Update button would, and nothing is left waiting."
+          ]
+        },
+        {
+          "title": "Phone row buttons stay together",
+          "demo": "demos/548/phone-rows.html",
+          "try": [
+            "Choose Build 547 and move the phone width slider. A button can end up alone at the left.",
+            "Choose Build 548 and move the slider again.",
+            "The buttons move as one group to the end of the row."
+          ]
+        }
+      ]
+    }
+  ],
+  "other": [],
+  "design": { "name": "Ink wash", "name_yue": "水墨" }
+}

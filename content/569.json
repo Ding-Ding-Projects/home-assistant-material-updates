@@ -1,0 +1,82 @@
+{
+  "build": 569,
+  "headline": "Searchable filter menus, long names you can read on a phone, and printers found on the network",
+  "summary": "Build 569 gives the filter menus on the Entities, Automations and Devices pages an icon on every row and a search field at the top. A large phone pass fixes the places where names were cut off, buttons were too small to tap or content hid behind the bars, across settings, dashboards, dialogs and pickers. Printer door now finds Bambu Lab printers on the network and follows them when their address changes. Grow light can be found in Add integration again, and the Add integration sheet keeps its search and guided setup link in view on a phone.",
+  "summary_yue": "569 版將實體、自動化同裝置頁嘅篩選選單，每行都加咗圖示，頂部仲有個搜尋欄。今次亦喺手機上面做咗一大輪修正：設定、儀表板、對話框同選擇器入面，名畀人剪咗、掣細到撳唔中、內容匿咗喺底欄後面嗰啲地方，全部執好。Printer door 而家識喺網絡度搵 Bambu Lab 打印機，打印機換咗地址都會跟住佢。喺「新增整合」度又搵得返 Grow light，而手機上嘅「新增整合」面板，搜尋欄同引導設定連結都唔會再走出畫面。",
+  "highlights": [
+    {
+      "id": "searchable-filter-menus",
+      "title": "Filter menus with icons and a search field",
+      "areas": ["interface"],
+      "what": "The filter chip menus on the Entities, Automations and Devices pages were long plain lists of checkboxes. Each row now has its icon in a tonal circle, and a search field with a match count and the pattern workbench stays at the top. The rows that were chosen when the menu opened are listed first, and a search that finds nothing says so and offers to clear the search. On a phone the menu keeps its height while you type. The other filter panels share one row style and say so when a search finds nothing.",
+      "what_yue": "實體、自動化同裝置頁嘅篩選選單，以前係一長串淨係得剔格嘅清單。而家每行都有個圖示，擺喺淡色圓圈入面；頂部有個搜尋欄，顯示有幾多個夾到，仲有規律工作台。打開選單嗰陣已經揀咗嘅行會排喺最前；搜唔到嘢嘅話會講明，仲會問你使唔使清除搜尋。喺手機度打字嗰陣，選單嘅高度唔會跳嚟跳去。其他篩選面板亦用返同一款行，搜唔到都會講。",
+      "why": "In a long list of areas or labels, finding the one you want meant scrolling and reading every row.",
+      "try": [
+        "Open the Area menu and type ki. The rows narrow down and the count updates.",
+        "Tick Kitchen, close the menu and open it again. Kitchen is listed first.",
+        "Type a word that matches nothing, then press Clear search."
+      ],
+      "sha": ["bf7d9b758", "2007f4f70", "c1da7710c", "94b5830f1", "b4c05880b", "d9505ceda"],
+      "demo": "demos/569/searchable-filter-menus.html"
+    },
+    {
+      "id": "readable-on-a-phone",
+      "title": "Long names you can read in full, and buttons big enough to tap on a phone",
+      "areas": ["interface"],
+      "what": "A survey of the app at phone width found many places where content could not be reached or read, and this build fixes them. Long names of people, integrations, alerts, columns and addresses now wrap to two lines and show their full text on hover instead of ending in three dots. Buttons, tabs, chips and rows across settings, dashboards, dialogs and the entity sheet reach 48 pixels. Page ends, lists and dialogs clear the bottom bar, the Create button, toasts and the phone keyboard, and each page has one scroller.",
+      "what_yue": "有人用手機闊度行勻成個 app，搵到好多地方啲嘢去唔到或者睇唔清，呢版逐一修好。人名、整合、警報、欄位同地址呢啲長名，而家會轉做兩行，滑鼠指住就睇到全名，唔會再用三粒點收尾。設定、儀表板、對話框同實體面板入面嘅掣、分頁、標籤同行，全部去到 48 像素。頁尾、清單同對話框會避開底欄、「新增」掣、通知同手機鍵盤，每頁只得一條捲軸。",
+      "why": "A name cut off with no way to read the rest, or a button too small to hit, makes the app hard to use on a phone.",
+      "try": [
+        "Choose Build 557 and read the pretend list. Long names end in three dots.",
+        "Choose Build 569. The names wrap to two lines; focus a row to hear its full text.",
+        "Press Show a toast. In Build 569 the last row and the Create button stay clear of it."
+      ],
+      "sha": ["c8a901565", "26777326a", "987a67ece", "5baf18de2", "79b66a725", "03d7625a8", "1e2f01c3d", "fdd96ce55", "4ee903c0c", "dc029f6e3", "ece876362", "89e9af2a1", "8f56e5ced", "f13a13e42", "8129e2b0a", "7d3052ffe", "cfa0c8b98", "e5c2a9b27", "ee55ddcfa", "b65c5752c", "59bfd54bd", "e3b2ccf9b", "8e83f9541", "db6083298", "9edeb06a1", "b105ee03a", "12bbad129", "07df98844", "5f104f8e5", "d52dbcb24", "40149619a"],
+      "demo": "demos/569/readable-on-a-phone.html"
+    },
+    {
+      "id": "printer-discovery",
+      "title": "Printer door finds Bambu Lab printers and follows them to a new address",
+      "areas": ["core"],
+      "what": "Bambu Lab printers announce themselves on the local network. Printer door now listens for those announcements and matches each printer by its serial number. When the router gives a configured printer a different address, Printer door moves it to the new address and reconnects. A printer it has not seen before shows up under Discovered, asking only for a name and the access code.",
+      "what_yue": "Bambu Lab 打印機會喺本地網絡度報自己個名。Printer door 而家會聽住呢啲報告，用序號認返每部打印機。路由器幫已經設定好嘅打印機換咗個地址，Printer door 會轉去新地址再連返。佢未見過嘅打印機會出現喺「已發現」，只係問你改個名同入存取碼。",
+      "why": "Before, a printer that got a new address from the router stayed at its old address in Printer door, and a second printer had to be added by hand.",
+      "try": [
+        "Press The router gives Workshop X1 a new address. Printer door follows it and reconnects.",
+        "Press Turn on a new printer. It appears under Discovered.",
+        "Press Configure, type a name and the pretend code 12345678, and add it."
+      ],
+      "sha": ["b6cadc5cb"],
+      "demo": "demos/569/printer-discovery.html"
+    },
+    {
+      "id": "add-integration-sheet",
+      "title": "Grow light is back in Add integration, and the sheet behaves on a phone",
+      "areas": ["core", "interface"],
+      "what": "Grow light was filed as a helper, so typing grow light in Add integration found nothing. It is now an ordinary integration in the lighting category and shows up again. On a phone the Add integration sheet has a fixed height: the search stays put, only the list scrolls, the list is there as soon as the sheet opens, and the guided setup link sits in the footer so it never falls out of view. Integrations with no brand picture show a neutral puzzle icon.",
+      "what_yue": "Grow light 以前歸咗做輔助工具，所以喺「新增整合」打 grow light 乜都搵唔到。而家佢變返一個普通整合，屬於照明類，搜得返。喺手機度，「新增整合」面板有固定高度：搜尋欄唔郁，淨係清單捲；面板一打開清單就喺度；引導設定連結擺咗喺底部，永遠唔會走出畫面。冇品牌圖片嘅整合會用一個中性嘅砌圖圖示。",
+      "why": "An integration that cannot be found by its name looks as if it was removed.",
+      "try": [
+        "Choose Build 557 and search for grow light. Nothing is found.",
+        "Choose Build 569 and search again. Grow light appears under Lighting.",
+        "Scroll the list. The search field and the guided setup link stay in view."
+      ],
+      "sha": ["f6e0d58e5", "db88bac19", "cd142f6de"],
+      "demo": "demos/569/add-integration-sheet.html"
+    }
+  ],
+  "other": [
+    { "title": "Transit sensors no longer fill the recorder and the log with oversized attributes", "sha": ["ad45ca35f"] },
+    { "title": "Picker rows take their corner size from the same setting as menu rows, with no visible change", "sha": ["ec38bbe5e"] },
+    { "title": "Marketplace tests match the package installer again", "sha": ["f42a95165"] },
+    { "title": "Design canvas 45: filter picker, phone card editor and printer discovery", "sha": ["d1f138af0"] },
+    { "title": "Design canvas 46: scroll fixes and polish, one page per area", "sha": ["131318ca4"] },
+    { "title": "Design canvas 46: every search field gets its pattern workbench", "sha": ["13f8cf556"] },
+    { "title": "Design canvas 46: searchable filter menus on the automations board", "sha": ["0d6b950c2"] },
+    { "title": "Design canvas 46: boards for what the build 564 check found", "sha": ["50b086e5c"] },
+    { "title": "Design canvas 47: scroll fixes and polish, round two", "sha": ["a2a053519"] },
+    { "title": "The roadmap records packages, printer discovery, the grow light listing, transit and pickers", "sha": ["c62eb8c95"] },
+    { "title": "The roadmap records canvases 46 and 47, the shared filter menu and the marketplace tests", "sha": ["5b841f9d0"] }
+  ],
+  "design": { "name": "Greenhouse", "name_yue": "溫室花房" }
+}

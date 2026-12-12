@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: open a page beside the page you are on</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.win { border: 2px solid var(--outv); border-radius: 20px; overflow: hidden; background: var(--sl1); }
+.tabs { display: flex; gap: 4px; padding: 6px; overflow-x: auto; background: var(--sl2); }
+.tabs .chip { flex: none; }
+.panes { position: relative; display: flex; min-height: 300px; }
+.pane { padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pane.main { flex: 1 1 auto; }
+.pname { font-size: 22px; line-height: 28px; font-weight: 600; }
+.fake { flex: 1 1 auto; min-height: 120px; border-radius: 12px; background: var(--sl3); display: grid; place-items: center; color: var(--onv); text-align: center; padding: 8px; }
+.side { flex: none; border-inline-start: 1px solid var(--outv); background: var(--sl0); display: flex; flex-direction: column; min-width: 0; }
+.side .stabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: var(--sl2); }
+.side .slots { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.side .slot { flex: 1 1 0; border-top: 1px solid var(--outv); }
+.side .slot:first-child { border-top: 0; }
+.divider { flex: none; width: 16px; min-height: 48px; cursor: col-resize; background: var(--sl3); border: 0; display: grid; place-items: center; }
+.divider::before { content: ""; width: 4px; height: 40px; border-radius: 2px; background: var(--out); }
+.panes.float .side { position: absolute; inset-block: 12px; inset-inline-end: 12px; border: 2px solid var(--p); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.25); overflow: hidden; }
+.panes.float .divider { display: none; }
+.panes.sheet { flex-direction: column; }
+.panes.sheet .divider { display: none; }
+.panes.sheet .side { width: auto !important; border-inline-start: 0; border-top: 3px solid var(--p); border-radius: 20px 20px 0 0; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="pages-beside">
+  <h1>Open a page beside the page you are on</h1>
+  <p class="muted">Pick a tab and press Open beside (or Ctrl Alt Right on a focused tab); then resize, swap, stack or float the pages.</p>
+
+  <div class="win">
+    <div class="tabs" role="tablist" aria-label="Open pages" id="tabs"></div>
+    <div class="row" style="padding:6px 8px">
+      <button type="button" class="filled" id="beside">Open beside</button>
+      <button type="button" id="newwin">Open in a new window</button>
+      <button type="button" id="goto">Go to this page</button>
+    </div>
+    <div class="panes" id="panes">
+      <div class="pane main" id="main"></div>
+      <button type="button" class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the pages beside" aria-valuemin="20" aria-valuemax="70" aria-controls="side" hidden></button>
+      <div class="side" id="side" hidden>
+        <div class="stabs" id="stabs"></div>
+        <div class="slots" id="slots"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" id="tools">
+    <button type="button" class="chip" id="stack" aria-pressed="true">Stacked</button>
+    <button type="button" class="chip" id="astabs" aria-pressed="false">Tabs</button>
+    <button type="button" id="swap">Swap</button>
+    <button type="button" id="float">Float</button>
+    <button type="button" id="closeall">Close beside</button>
+  </div>
+
+  <p class="note" id="status" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var PAGES = { Overview: "Lights, climate and the front door", Map: "Where everyone is", History: "Temperature over the last day", Energy: "Today's use and solar" };
+  var tabs, current, chosen, beside, layout, activeSide, width, floating;
+
+  function init() { tabs = ["Overview", "Map", "History", "Energy"]; current = "Overview"; chosen = "History"; beside = []; layout = "stack"; activeSide = 0; width = 40; floating = false; }
+  function say(m) { $("status").textContent = m; }
+  function mk(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+  function pageBox(name, where) {
+    var p = mk("div", "pane");
+    p.appendChild(mk("div", "pname", name));
+    p.appendChild(mk("div", "small muted", "Address: /" + name.toLowerCase() + (where ? ", " + where : "")));
+    p.appendChild(mk("div", "fake", PAGES[name]));
+    return p;
+  }
+  function narrow() { return $("panes").clientWidth < 560; }
+
+  function render() {
+    var t = $("tabs"); t.innerHTML = "";
+    tabs.forEach(function (name, i) {
+      var b = mk("button", "chip", name); b.type = "button"; b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(name === chosen));
+      b.tabIndex = name === chosen ? 0 : -1;
+      b.addEventListener("click", function () { chosen = name; render(); say(name + " is chosen. Its menu offers Open beside."); });
+      b.addEventListener("keydown", function (e) {
+        if (e.ctrlKey && e.altKey && e.key === "ArrowRight") { e.preventDefault(); chosen = name; openBeside(); $("tabs").children[i].focus(); return; }
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault(); var j = (i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+          chosen = tabs[j]; render(); $("tabs").children[j].focus();
+        }
+      });
+      t.appendChild(b);
+    });
+    var m = $("main"); m.innerHTML = "";
+    var pb = pageBox(current, "the page in use");
+    while (pb.firstChild) m.appendChild(pb.firstChild);
+
+    var panes = $("panes"), side = $("side"), div = $("divider");
+    var has = beside.length > 0;
+    side.hidden = !has; div.hidden = !has || floating;
+    panes.classList.toggle("float", has && floating);
+    panes.classList.toggle("sheet", has && narrow());
+    if (has) {
+      var maxPct = Math.max(20, Math.min(70, 100 - 360 / Math.max(panes.clientWidth, 1) * 100));
+      width = Math.min(width, maxPct);
+      side.style.width = width + "%";
+      div.setAttribute("aria-valuenow", String(Math.round(width)));
+      div.setAttribute("aria-valuetext", "Pages beside take " + Math.round(width) + "% of the window");
+      var st = $("stabs"); st.innerHTML = "";
+      beside.forEach(function (name, i) {
+        var g = mk("span", "row"); g.style.gap = "2px";
+        var b = mk("button", "chip", name); b.type = "button"; b.setAttribute("aria-pressed", String(layout === "tabs" && i === activeSide));
+        b.addEventListener("click", function () { activeSide = i; render(); });
+        var x = mk("button", "", "Close"); x.type = "button"; x.setAttribute("aria-label", "Close " + name + " beside");
+        x.addEventListener("click", function () { beside.splice(i, 1); activeSide = 0; say(name + " closed."); render(); });
+        g.appendChild(b); g.appendChild(x); st.appendChild(g);
+      });
+      var sl = $("slots"); sl.innerHTML = "";
+      (layout === "stack" ? beside : [beside[Math.min(activeSide, beside.length - 1)]]).forEach(function (name) {
+        var s = pageBox(name, "beside"); s.classList.add("slot"); sl.appendChild(s);
+      });
+    }
+    $("stack").setAttribute("aria-pressed", String(layout === "stack"));
+    $("astabs").setAttribute("aria-pressed", String(layout === "tabs"));
+    ["stack", "astabs", "swap", "float", "closeall"].forEach(function (id) { $(id).disabled = !has; });
+    $("float").textContent = floating ? "Dock" : "Float";
+    $("beside").disabled = chosen === current || beside.indexOf(chosen) >= 0 || beside.length >= 2;
+    $("goto").disabled = chosen === current;
+  }
+
+  function openBeside() {
+    if (chosen === current) { say("That is the page in use. Choose another tab."); render(); return; }
+    if (beside.indexOf(chosen) >= 0) { say(chosen + " is already beside."); render(); return; }
+    if (beside.length >= 2) { say("Two pages are beside already. Close one first."); render(); return; }
+    beside.push(chosen); activeSide = beside.length - 1;
+    render();
+    say(chosen + " opened beside " + current + (narrow() ? ", as a sheet from the bottom on this narrow window." : ". The page in use narrowed to make room."));
+  }
+
+  $("beside").addEventListener("click", openBeside);
+  $("goto").addEventListener("click", function () {
+    if (beside.indexOf(chosen) >= 0) { say(chosen + " is open beside. Use Swap to bring it to the main pane."); return; }
+    current = chosen; render(); say(current + " is now the page in use.");
+  });
+  $("newwin").addEventListener("click", function () { say("In the app, " + chosen + " would open in a new window. This demo stays in one window."); });
+  $("stack").addEventListener("click", function () { layout = "stack"; render(); say("Pages beside are stacked one above the other."); });
+  $("astabs").addEventListener("click", function () { layout = "tabs"; render(); say("Pages beside are shown as tabs."); });
+  $("swap").addEventListener("click", function () {
+    var i = Math.min(activeSide, beside.length - 1), was = current;
+    current = beside[i]; beside[i] = was; chosen = current; render();
+    say(current + " is now the page in use, and " + was + " is beside.");
+  });
+  $("float").addEventListener("click", function () { floating = !floating; render(); say(floating ? "The pages beside float over the page." : "The pages beside are docked again."); });
+  $("closeall").addEventListener("click", function () { beside = []; floating = false; render(); say("Closed every page beside."); });
+
+  var div = $("divider");
+  div.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") { width += 5; } else if (e.key === "ArrowRight") { width -= 5; } else return;
+    e.preventDefault(); width = Math.max(20, Math.min(70, width)); render(); say("Pages beside take " + Math.round(width) + "% of the window.");
+  });
+  div.addEventListener("pointerdown", function (e) {
+    div.setPointerCapture(e.pointerId);
+    var move = function (ev) {
+      var r = $("panes").getBoundingClientRect();
+      width = Math.max(20, Math.min(70, (r.right - ev.clientX) / r.width * 100)); render();
+    };
+    var up = function () { div.removeEventListener("pointermove", move); div.removeEventListener("pointerup", up); say("Pages beside take " + Math.round(width) + "% of the window."); };
+    div.addEventListener("pointermove", move); div.addEventListener("pointerup", up);
+  });
+  window.addEventListener("resize", render);
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { init(); render(); say("The demo is back at its first state."); });
+
+  init(); render(); say("History is chosen in the tab list. Press Open beside.");
+})();
+</script>
+</body>
+</html>

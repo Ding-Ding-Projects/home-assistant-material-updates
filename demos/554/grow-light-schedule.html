@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: grow light hours, paused while a door is open</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.facts div { background: var(--sl2); border-radius: 14px; padding: 10px 12px; }
+.facts b { display: block; font-size: 18px; }
+.lamp { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 500; }
+.bulb { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--out); background: var(--sl4); flex: none; }
+.bulb.on { background: var(--amberc); border-color: var(--amber); box-shadow: 0 0 0 6px var(--amberc); }
+.day { position: relative; height: 24px; border-radius: 12px; background: var(--sl4); overflow: hidden; }
+.day i { position: absolute; top: 0; bottom: 0; background: var(--pc); }
+.day b { position: absolute; top: -2px; bottom: -2px; width: 4px; background: var(--on); }
+input[type="range"] { width: 100%; min-height: 48px; accent-color: var(--p); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+.sw { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="grow-light-schedule">
+  <h1>Grow light: hours of light, paused while a door is open</h1>
+  <p class="muted">Set when the light starts and for how long, move the clock, and open or close the door to see what the plug does.</p>
+
+  <section class="card stack" aria-label="Grow light for the basil">
+    <p class="lamp"><span class="bulb" id="bulb" aria-hidden="true"></span><span id="plug"></span></p>
+    <div class="day" aria-hidden="true" id="day"></div>
+    <div class="facts">
+      <div><span class="small muted">Clock</span><b id="f-time"></b></div>
+      <div><span class="small muted">Status</span><b id="f-status"></b></div>
+      <div><span class="small muted">Next change</span><b id="f-next"></b></div>
+    </div>
+    <div class="row">
+      <button type="button" id="back">Back 30 minutes</button>
+      <button type="button" class="filled" id="fwd">Forward 30 minutes</button>
+      <button type="button" class="tonal" id="door">Open the door</button>
+    </div>
+    <label class="field">Clock
+      <input type="range" id="clock" min="0" max="47" step="1">
+    </label>
+  </section>
+
+  <section class="card stack" aria-label="Options">
+    <div class="two">
+      <label class="field">Start time
+        <select id="start"></select>
+      </label>
+      <label class="field">Hours of light each day
+        <select id="hours"></select>
+      </label>
+    </div>
+    <button type="button" id="raid">Midnight trip to the fridge</button>
+  </section>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var t, open;
+  var $ = function (id) { return document.getElementById(id); };
+  var start = $("start"), hours = $("hours"), clock = $("clock"), live = $("live");
+  for (var h = 0; h < 24; h++) { var o = document.createElement("option"); o.value = h; o.textContent = (h < 10 ? "0" : "") + h + ":00"; start.appendChild(o); }
+  for (var n = 1; n <= 23; n++) { var p = document.createElement("option"); p.value = n; p.textContent = n + (n === 1 ? " hour" : " hours"); hours.appendChild(p); }
+
+  function fmt(half) { half = ((half % 48) + 48) % 48; var hh = Math.floor(half / 2); return (hh < 10 ? "0" : "") + hh + (half % 2 ? ":30" : ":00"); }
+  function s0() { return Number(start.value) * 2; }
+  function len() { return Number(hours.value) * 2; }
+  function inWindow(half) { var d = ((half - s0()) % 48 + 48) % 48; return d < len(); }
+  function plugOn() { return inWindow(t) && !open; }
+  function nextChange() {
+    if (open) return "When the door closes";
+    var on = inWindow(t);
+    for (var k = 1; k <= 48; k++) { if (inWindow(t + k) !== on) return (on ? "Off at " : "On at ") + fmt(t + k); }
+    return "None";
+  }
+  function render() {
+    var on = plugOn();
+    $("bulb").className = "bulb" + (on ? " on" : "");
+    $("plug").textContent = on ? "Plug on" : "Plug off";
+    $("f-time").textContent = fmt(t);
+    $("f-status").textContent = open ? "Paused, door open" : (inWindow(t) ? "Light on hours" : "Light off hours");
+    $("f-next").textContent = nextChange();
+    $("door").textContent = open ? "Close the door" : "Open the door";
+    clock.value = t;
+    clock.setAttribute("aria-valuetext", fmt(t));
+    var day = $("day"); day.innerHTML = "";
+    var a = s0(), b = a + len();
+    [[a, Math.min(b, 48)], [0, Math.max(0, b - 48)]].forEach(function (seg) {
+      if (seg[1] <= seg[0]) return;
+      var i = document.createElement("i"); i.style.left = (seg[0] / 48 * 100) + "%"; i.style.width = ((seg[1] - seg[0]) / 48 * 100) + "%"; day.appendChild(i);
+    });
+    var m = document.createElement("b"); m.style.left = "calc(" + (t / 48 * 100) + "% - 2px)"; day.appendChild(m);
+  }
+  function say(prefix) { render(); live.textContent = prefix + " " + $("plug").textContent + ". " + $("f-status").textContent + "."; }
+  function move(d) { var was = plugOn(); t = ((t + d) % 48 + 48) % 48; var now = plugOn(); say("Clock " + fmt(t) + "." + (was !== now ? (now ? " The light switched on." : " The light switched off.") : "")); }
+  $("fwd").addEventListener("click", function () { move(1); });
+  $("back").addEventListener("click", function () { move(-1); });
+  clock.addEventListener("input", function () { t = Number(clock.value); render(); });
+  clock.addEventListener("change", function () { say("Clock " + fmt(t) + "."); });
+  $("door").addEventListener("click", function () {
+    open = !open;
+    if (open) say("Door opened, the plug switched off at once.");
+    else say(inWindow(t) ? "Door closed inside the on hours, so the plug came back on." : "Door closed outside the on hours, so the plug stays off.");
+  });
+  [start, hours].forEach(function (el) { el.addEventListener("change", function () { say("Light from " + fmt(s0()) + " for " + hours.value + " hours."); }); });
+  $("raid").addEventListener("click", function () {
+    start.value = 6; hours.value = 16; t = 1; open = true;
+    say("00:30, light set for 06:00 to 22:00, fridge door open.");
+  });
+  function reset() { start.value = 18; hours.value = 14; t = 47; open = false; say("Light from 18:00 for 14 hours, past midnight. Clock 23:30."); }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

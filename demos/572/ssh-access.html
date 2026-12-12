@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: SSH access with keys only</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+textarea { font-family: var(--mono); font-size: 13px; }
+.keys { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.keys li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 14px; background: var(--sl2); }
+.keys .kt { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.keys .fp { font-family: var(--mono); font-size: 12px; color: var(--onv); display: block; overflow-wrap: anywhere; }
+.cmd { font-family: var(--mono); font-size: 14px; }
+.hint { font-size: 13px; min-height: 18px; }
+.hint.bad { color: var(--err); }
+.hint.ok { color: var(--green); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="ssh-access">
+  <h1>SSH access with keys only</h1>
+  <p class="muted">Add, remove and restore pretend public keys on the SSH access page, and see when SSH is running.</p>
+
+  <section class="card stack" aria-labelledby="st-h">
+    <h2 id="st-h" class="small">Status</h2>
+    <p id="state"></p>
+  </section>
+
+  <section class="card stack" aria-labelledby="add-h">
+    <h2 id="add-h" class="small">Add a public key</h2>
+    <label class="field" for="key">Public key
+      <textarea id="key" rows="3" spellcheck="false" autocomplete="off"></textarea>
+    </label>
+    <p class="hint" id="hint"></p>
+    <div class="row">
+      <button type="button" class="filled" id="add" disabled>Add key</button>
+      <button type="button" id="paste-pub">Paste a pretend public key</button>
+      <button type="button" id="paste-priv">Paste a private key by mistake</button>
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="list-h">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="list-h" class="small">Keys allowed to sign in</h2>
+      <button type="button" id="remove-all">Remove all</button>
+    </div>
+    <ul class="keys" id="keys"></ul>
+  </section>
+
+  <section class="card stack" aria-labelledby="dep-h">
+    <h2 id="dep-h" class="small">Deploy assistant: instance home-lab (full mode)</h2>
+    <p id="port-line"></p>
+    <label class="field" for="cmd">Command to sign in
+      <input type="text" id="cmd" class="cmd" readonly>
+    </label>
+    <div class="row"><button type="button" id="copy">Copy command</button></div>
+  </section>
+
+  <p class="note" id="live" aria-live="polite">No keys yet. SSH is off.</p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var PUBS = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK3pretendkeyforthelaptop0x7Qm laptop",
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPretendphonekeyRz81Fq0bW9 phone",
+    "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYpretendtablet tablet"
+  ];
+  var PRIV = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\n-----END OPENSSH PRIVATE KEY-----";
+  var TYPES = ["ssh-ed25519", "ssh-rsa", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521"];
+  var keys = [], undo = null, pubIdx = 0;
+  var ta = document.getElementById("key"), hint = document.getElementById("hint"), add = document.getElementById("add");
+  var list = document.getElementById("keys"), live = document.getElementById("live");
+  var state = document.getElementById("state"), portLine = document.getElementById("port-line"), cmd = document.getElementById("cmd");
+
+  function fingerprint(body) {
+    var h = 2166136261, out = "", abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for (var r = 0; r < 43; r++) {
+      for (var i = 0; i < body.length; i++) { h ^= body.charCodeAt(i) + r; h = Math.imul(h, 16777619) >>> 0; }
+      out += abc[h % 64];
+    }
+    return "SHA256:" + out;
+  }
+  function check(text) {
+    var t = text.trim();
+    if (!t) return { msg: "" };
+    if (/PRIVATE KEY/.test(t)) return { priv: true };
+    var parts = t.split(/ +/);
+    if (/[\r]/.test(t) || t.split("\n").length > 1) return { bad: "Paste one key on one line." };
+    if (TYPES.indexOf(parts[0]) < 0) return { bad: "A public key starts with its type, such as ssh-ed25519." };
+    if (!parts[1] || !/^[A-Za-z0-9+\/]{20,}={0,2}$/.test(parts[1])) return { bad: "The key body after the type is missing or incomplete." };
+    var fp = fingerprint(parts[1]);
+    if (keys.some(function (k) { return k.fp === fp; })) return { bad: "This key is already listed." };
+    return { ok: true, type: parts[0], fp: fp, comment: parts.slice(2).join(" ") || "no comment" };
+  }
+  function onInput() {
+    var r = check(ta.value);
+    add.disabled = !r.ok;
+    if (r.priv) {
+      ta.value = "";
+      hint.className = "hint bad";
+      hint.textContent = "That was a private key. It was refused and cleared from the field. Paste the public key (the .pub file) instead.";
+      live.textContent = "Private key refused and cleared.";
+      add.disabled = true;
+      return;
+    }
+    if (r.ok) { hint.className = "hint ok"; hint.textContent = "Looks like a public key. Fingerprint " + r.fp; }
+    else if (r.bad) { hint.className = "hint bad"; hint.textContent = r.bad; }
+    else { hint.className = "hint"; hint.textContent = ""; }
+  }
+  function render() {
+    list.innerHTML = "";
+    keys.forEach(function (k) {
+      var li = document.createElement("li");
+      var t = document.createElement("span");
+      t.className = "kt";
+      t.textContent = k.comment + " (" + k.type + ")";
+      var fp = document.createElement("span");
+      fp.className = "fp"; fp.textContent = k.fp;
+      t.appendChild(fp);
+      var rm = document.createElement("button");
+      rm.type = "button"; rm.textContent = "Remove";
+      rm.setAttribute("aria-label", "Remove the key " + k.comment);
+      rm.addEventListener("click", function () { remove([k]); });
+      li.appendChild(t); li.appendChild(rm);
+      list.appendChild(li);
+    });
+    if (!keys.length) { var e = document.createElement("li"); e.textContent = "No keys. SSH stays off until a key is added."; list.appendChild(e); }
+    if (undo) {
+      var u = document.createElement("li");
+      var s = document.createElement("span"); s.className = "kt";
+      s.textContent = "Removed " + undo.length + " key" + (undo.length === 1 ? "" : "s") + ". Every open session was ended.";
+      var b = document.createElement("button"); b.type = "button"; b.className = "tonal"; b.textContent = "Undo"; b.id = "undo";
+      b.addEventListener("click", function () { keys = keys.concat(undo); undo = null; render(); live.textContent = "Key restored."; });
+      u.appendChild(s); u.appendChild(b); list.appendChild(u);
+    }
+    document.getElementById("remove-all").disabled = !keys.length;
+    var on = keys.length > 0;
+    state.textContent = on ? "SSH is on. Keys only, no passwords. Port 22222 inside the container." : "SSH is off. It runs only while at least one key is listed.";
+    portLine.textContent = on ? "SSH port published on the host: 22301" : "SSH: off";
+    cmd.value = on ? "ssh -p 22301 root@home-lab.local" : "";
+    document.getElementById("copy").disabled = !on;
+  }
+  function remove(list2) {
+    keys = keys.filter(function (k) { return list2.indexOf(k) < 0; });
+    undo = list2;
+    render();
+    live.textContent = "Removed " + list2.length + " key" + (list2.length === 1 ? "" : "s") + ". Every session was ended. Undo is available.";
+    var u = document.getElementById("undo"); if (u) u.focus();
+  }
+
+  ta.addEventListener("input", onInput);
+  add.addEventListener("click", function () {
+    var r = check(ta.value);
+    if (!r.ok) return;
+    keys.push({ type: r.type, fp: r.fp, comment: r.comment });
+    undo = null;
+    ta.value = ""; onInput(); render();
+    live.textContent = "Key added: " + r.comment + ". SSH is on.";
+    ta.focus();
+  });
+  document.getElementById("paste-pub").addEventListener("click", function () { ta.value = PUBS[pubIdx % PUBS.length]; pubIdx++; onInput(); ta.focus(); });
+  document.getElementById("paste-priv").addEventListener("click", function () { ta.value = PRIV; onInput(); ta.focus(); });
+  document.getElementById("remove-all").addEventListener("click", function () { if (keys.length) remove(keys.slice()); });
+  document.getElementById("copy").addEventListener("click", function () {
+    cmd.focus(); cmd.select();
+    var done = function () { live.textContent = "Command copied: " + cmd.value; };
+    var fail = function () { live.textContent = "Command selected. Press Ctrl and C to copy it."; };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cmd.value).then(done, fail); else fail(); } catch (e) { fail(); }
+  });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    keys = []; undo = null; pubIdx = 0; ta.value = ""; onInput(); render(); live.textContent = "No keys yet. SSH is off.";
+  });
+  render();
+})();
+</script>
+</body>
+</html>

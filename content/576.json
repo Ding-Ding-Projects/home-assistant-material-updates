@@ -1,0 +1,13 @@
+{
+  "build": 576,
+  "headline": "The product moves onto upstream core 2026.11.3, frontend 20261028.8 and supervisor 2026.11.1",
+  "summary": "Build 576 moves the sources this product is built from onto newer upstream releases: core 2026.11.3, frontend 20261028.8 and supervisor 2026.11.1. Each move was merged so that this project's own work stays in place, and five files had to be merged by hand. The operating system was already on its newest version, so it stays where it was. Nothing in this build was built or tested before its release run, which was the first build of the moved sources.",
+  "summary_yue": "576 版將呢個產品所根據嘅上游原始碼，轉到新啲嘅版本：core 2026.11.3、frontend 20261028.8 同 supervisor 2026.11.1。每次轉版都係用合併嘅方式做，呢個項目自己做落嘅嘢全部留低，其中有五個檔案要人手合併。作業系統本身已經係最新，所以冇郁過。呢版喺正式出版嗰次建置之前，冇建置過，亦冇測試過；嗰次建置就係轉版之後第一次。",
+  "highlights": [],
+  "no_feature_note": "This version is an upstream catch-up: it moves the product onto core 2026.11.3, frontend 20261028.8 and supervisor 2026.11.1 with this project's own work kept, and its notes name nothing new that a person using the product would notice.",
+  "other": [
+    { "title": "Move to upstream core 2026.11.3, frontend 20261028.8 and supervisor 2026.11.1, keeping this project's own work through a three-way merge", "sha": ["3920174d1"] },
+    { "title": "Record the paused issue sweep and the published but not yet checked build 574", "sha": ["a73ba86c1"] }
+  ],
+  "design": { "name": "Sunset", "name_yue": "晚霞" }
+}

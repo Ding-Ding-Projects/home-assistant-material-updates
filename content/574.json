@@ -1,0 +1,77 @@
+{
+  "build": 574,
+  "headline": "Find a first printer during setup, briefings that name missing sources, and the last hour at home",
+  "summary": "Build 574 lets Printer door search your network for a first printer during setup, and test the connection before the printer is added. Household briefings now say which of their chosen sources could not be read, instead of reporting all quiet. The home card can show what was recorded at home in the last hour, and each line opens History filtered to that moment. Guide links in setup and Marketplace dialogs now open the integration's own page in the integration atlas.",
+  "summary_yue": "574 版開始，加 Printer door 嗰陣可以喺網絡度搵第一部打印機，加入之前仲可以試吓連唔連到。屋企簡報而家會講明邊個揀咗嘅來源讀唔到，唔會照講「一切平靜」。主頁卡可以睇返過去一個鐘屋企記錄咗啲乜，撳任何一行就會打開嗰一刻嘅歷史。設定同 Marketplace 對話框入面嘅指南連結，而家直接打開嗰個整合喺整合圖鑑入面自己嘅一頁。",
+  "highlights": [
+    {
+      "id": "printer-setup-search",
+      "title": "Printer door can find a first printer and test it before adding",
+      "areas": ["core"],
+      "what": "Adding Printer door now starts with a choice: find a printer on your network, or enter its address by hand. The search listens on your network for printers announcing themselves and lists the ones it heard, so you pick one and confirm its access code. When you enter the details by hand, you can test the connection first and see that it worked before the printer is added.",
+      "what_yue": "加 Printer door 嗰陣，而家第一步係揀：喺網絡度搵打印機，定係自己入地址。搵嘅話，佢會聽吓網絡上面有邊部打印機報緊自己，列晒出嚟，你揀一部再確認存取碼就得。自己入資料嘅話，可以先試吓連線，見到成功先至加部打印機入去。",
+      "why": "Before this, the first printer always had to be typed in by hand, with no way to look at the connection before the entry was made.",
+      "try": [
+        "Choose Find a printer on my network and wait for the search to finish.",
+        "Pick a printer, type the pretend access code 12345678 and press Submit.",
+        "Press Start again, choose Enter address manually, tick Test connection before adding and press Submit. Read the result before you add it."
+      ],
+      "sha": ["f7affc2f3"],
+      "demo": "demos/574/printer-setup-search.html"
+    },
+    {
+      "id": "briefing-missing-sources",
+      "title": "Household briefings name the sources they could not read",
+      "areas": ["core"],
+      "what": "A household briefing reads the sources you chose for it, such as the weather and transit alerts. When one of them is unavailable, the briefing now names it as unavailable instead of leaving it out. When none of them could be read, it says so, and it no longer reports all quiet when it could not check.",
+      "what_yue": "屋企簡報會讀你揀咗嘅來源，例如天氣同交通提示。如果其中一個讀唔到，簡報而家會點名話佢讀唔到，唔會靜靜雞漏咗佢。如果全部都讀唔到，佢會照直講，唔會喺冇檢查過嘅情況之下話你知「一切平靜」。",
+      "why": "A briefing that says all quiet when its sources were not working gives false comfort.",
+      "try": [
+        "Press Send a pretend briefing with every source working. It reads All quiet.",
+        "Switch off the bus alerts source and send again. The briefing names it as unavailable.",
+        "Switch off every source and send again. The briefing says it could not check your sources."
+      ],
+      "sha": ["ca6fa6881"],
+      "demo": "demos/574/briefing-missing-sources.html"
+    },
+    {
+      "id": "recent-household-activity",
+      "title": "The home card shows the last hour at home, with links into History",
+      "areas": ["interface"],
+      "what": "The home card at the top of the dashboard can now show the household activity recorded in the last hour. Open Recent changes to see each change with its new state and the time. Each line is a link that opens History for that device, filtered to the time around the change.",
+      "what_yue": "儀表板頂嗰張主頁卡，而家可以顯示過去一個鐘屋企記錄咗嘅活動。打開「最近更改」，就見到每個改動、改咗做乜狀態同幾點。每一行都係連結，撳落去會打開嗰部裝置嘅歷史，只顯示改動前後嗰段時間。",
+      "why": "Finding out what happened at home a few minutes ago meant opening the logbook and searching by hand.",
+      "try": [
+        "Open Recent changes on the pretend home card.",
+        "Press the Hall light line. A History view opens for that light around that time.",
+        "Choose The logbook does not answer and open the list again. A Retry button appears."
+      ],
+      "sha": ["185d1f119"],
+      "demo": "demos/574/recent-household-activity.html"
+    },
+    {
+      "id": "guide-opens-integration-page",
+      "title": "Integration guides open on the integration you are setting up",
+      "areas": ["interface"],
+      "what": "Setup dialogs, the integration pages and the Marketplace install dialog have a link to the integration's guide. That link now goes to the page for that integration in the integration atlas, so the guide opens on the integration already in hand. You no longer have to search for it a second time.",
+      "what_yue": "設定對話框、整合頁同 Marketplace 安裝對話框都有個連結去嗰個整合嘅指南。而家個連結直接去整合圖鑑入面嗰個整合自己嗰頁，一打開就係你手上嗰個整合，唔使再搵多次。",
+      "why": "A guide link that drops you on a general page makes you hunt for the integration you were already looking at.",
+      "try": [
+        "Choose an integration in the pretend setup dialog and press Open the guide.",
+        "Switch to Build 572 and press it again. The guide opens on a general page, and you have to find the integration again.",
+        "Switch back to Build 574. The guide opens on that integration's own page."
+      ],
+      "sha": ["2e6a44149", "0fdb8afd0"],
+      "demo": "demos/574/guide-opens-integration-page.html"
+    }
+  ],
+  "other": [
+    { "title": "Tests and small tidying for the briefing sources, printer setup and the household activity selection", "sha": ["75f816514"] },
+    { "title": "The deploy assistant keeps modified files before a reinstall", "sha": ["ddc8aea3f"] },
+    { "title": "The roadmap records how the household features behave and how far they were checked", "sha": ["cd1210efe"] },
+    { "title": "The handoff notes record the late merge and cleanup pass", "sha": ["ca155c427"] },
+    { "title": "Two follow-up branch names are corrected in the handoff notes", "sha": ["11b5da685"] },
+    { "title": "Branches already merged into main are closed and the handoff notes refreshed", "sha": ["c496a9011"] }
+  ],
+  "design": { "name": "Swiss poster", "name_yue": "瑞士海報" }
+}

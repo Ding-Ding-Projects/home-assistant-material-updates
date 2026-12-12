@@ -1,0 +1,115 @@
+/* Build 574: "Swiss poster". Red and black on white, a huge tight sans headline,
+   a strict grid, thick rules and square corners everywhere. */
+
+body[data-design="574"] {
+  --p: #d10a11; --on-p: #ffffff; --pc: #ffe1df; --on-pc: #5c0004;
+  --sc: #0a0a0a; --on-sc: #ffffff;
+  --surf: #ffffff; --sl0: #ffffff; --sl1: #fafafa; --sl2: #f0f0f0; --sl3: #e4e4e4; --sl4: #d6d6d6;
+  --on: #0a0a0a; --onv: #3d3d3d; --out: #0a0a0a; --outv: #bdbdbd;
+  --font: "Helvetica Neue", Helvetica, "Nimbus Sans", "Liberation Sans", Arial, "Noto Sans HK", "PingFang HK", "Microsoft JhengHei", sans-serif;
+  --sw-rule: #0a0a0a;
+  font-family: var(--font);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-design="574"] {
+    --p: #ff5a4f; --on-p: #0a0a0a; --pc: #4a0a07; --on-pc: #ffd9d6;
+    --sc: #f5f5f5; --on-sc: #0a0a0a;
+    --surf: #0a0a0a; --sl0: #121212; --sl1: #171717; --sl2: #1f1f1f; --sl3: #2a2a2a; --sl4: #363636;
+    --on: #f5f5f5; --onv: #c4c4c4; --out: #f5f5f5; --outv: #4a4a4a;
+    --sw-rule: #f5f5f5;
+  }
+}
+:root[data-theme="dark"] body[data-design="574"] {
+  --p: #ff5a4f; --on-p: #0a0a0a; --pc: #4a0a07; --on-pc: #ffd9d6;
+  --sc: #f5f5f5; --on-sc: #0a0a0a;
+  --surf: #0a0a0a; --sl0: #121212; --sl1: #171717; --sl2: #1f1f1f; --sl3: #2a2a2a; --sl4: #363636;
+  --on: #f5f5f5; --onv: #c4c4c4; --out: #f5f5f5; --outv: #4a4a4a;
+  --sw-rule: #f5f5f5;
+}
+/* More contrast keeps working with the design's own tokens. */
+html.hc body[data-design="574"] { --onv: var(--on); --outv: var(--on); }
+
+/* Square corners: the poster has no rounded shapes. */
+body[data-design="574"] .main :is(.card, .hero, .fact, .hl, .btn, button, .chip, .badge, .note, .abar, .change, .navcard, .demo-frame, .demo-frame iframe, input, select, .abar-tick, .tok, .find) { border-radius: 0; }
+
+/* Type: tight, heavy, upper-case labels. */
+body[data-design="574"] .main h2 { font-weight: 900; letter-spacing: -0.045em; font-size: clamp(32px, 6vw, 64px); line-height: .95; text-transform: none; border-top: 10px solid var(--sw-rule); padding-top: 10px; }
+body[data-design="574"] .main h3 { font-weight: 800; letter-spacing: -0.02em; }
+
+/* ---------- Hero: a poster with a red and black block column ---------- */
+body[data-design="574"] .hero {
+  background: var(--sl0); color: var(--on);
+  border-top: 18px solid var(--p); border-bottom: 6px solid var(--sw-rule);
+  padding: 140px clamp(16px, 4vw, 40px) clamp(24px, 4vw, 40px);
+  gap: 14px;
+}
+body[data-design="574"] .hero h1.bigbuild {
+  font-size: clamp(68px, 19vw, 248px) !important; line-height: .8 !important;
+  font-weight: 900; letter-spacing: -0.075em; margin-left: -0.04em; color: var(--on);
+}
+body[data-design="574"] .hero .hero-line { font-size: 14px; line-height: 20px; text-transform: uppercase; letter-spacing: .14em; font-weight: 700; color: var(--p); }
+body[data-design="574"] .hero .hero-headline { font-size: clamp(22px, 3.2vw, 36px); line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; max-width: 24ch; }
+body[data-design="574"] .hero .hero-sum { border-left: 6px solid var(--p); padding-left: 14px; max-width: 62ch; }
+body[data-design="574"] .hero a { color: var(--on); }
+body[data-design="574"] .hero .badge { background: transparent; color: var(--on); border: 2px solid var(--sw-rule); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+body[data-design="574"] .hero .badge.strong { background: var(--p); color: var(--on-p); border-color: var(--p); }
+body[data-design="574"] .hero .btn { border: 3px solid var(--sw-rule); color: var(--on); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+body[data-design="574"] .hero .btn.strong { background: var(--p); border-color: var(--p); color: var(--on-p); }
+body[data-design="574"] .hero .btn:hover { background: var(--on); color: var(--surf); }
+body[data-design="574"] .hero .btn.strong:hover { background: var(--on); border-color: var(--on); color: var(--surf); }
+
+/* The block column: a red slab, a black bar, a black square and grid lines. */
+body[data-design="574"] .hero-art span { position: absolute; display: block; }
+body[data-design="574"] .hero-art span:nth-child(1) { left: 0; top: 0; width: 46%; height: 104px; background: var(--p); }
+body[data-design="574"] .hero-art span:nth-child(2) { left: 46%; top: 0; width: 22%; height: 52px; background: var(--sw-rule); }
+body[data-design="574"] .hero-art span:nth-child(3) { right: 0; top: 0; width: 22%; height: 104px; background: transparent; border: 10px solid var(--sw-rule); border-top: 0; }
+body[data-design="574"] .hero-art span:nth-child(4) { left: 0; right: 0; top: 104px; height: 8px; background: repeating-linear-gradient(90deg, var(--sw-rule) 0 24px, transparent 24px 32px); }
+@media (min-width: 900px) {
+  body[data-design="574"] .hero { padding: clamp(32px, 4vw, 56px) 36% clamp(32px, 4vw, 56px) clamp(24px, 4vw, 48px); min-height: 520px; }
+  body[data-design="574"] .hero-art span:nth-child(1) { left: auto; right: 0; top: 0; width: 30%; height: 58%; }
+  body[data-design="574"] .hero-art span:nth-child(2) { left: auto; right: 30%; top: 58%; width: 4%; height: 42%; }
+  body[data-design="574"] .hero-art span:nth-child(3) { left: auto; right: 6%; top: auto; bottom: 8%; width: 16%; height: 24%; border: 14px solid var(--sw-rule); }
+  body[data-design="574"] .hero-art span:nth-child(4) { left: auto; right: 0; top: 0; bottom: 0; width: 34%; height: auto; background: repeating-linear-gradient(90deg, transparent 0 39px, var(--outv) 39px 40px); z-index: -1; }
+}
+
+/* ---------- Facts: a strict four-column strip under thick rules ---------- */
+body[data-design="574"] .facts { gap: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); border-bottom: 2px solid var(--sw-rule); }
+body[data-design="574"] .facts .fact,
+body[data-design="574"] .facts .fact:nth-child(n) { background: transparent; color: var(--on); border-radius: 0; border-top: 8px solid var(--sw-rule); padding: 14px 16px 18px 0; margin-right: 16px; }
+body[data-design="574"] .facts .fact:nth-child(1) { border-top-color: var(--p); }
+body[data-design="574"] .facts .fact .muted { text-transform: uppercase; letter-spacing: .12em; font-weight: 700; font-size: 12px; opacity: 1; color: var(--onv); }
+body[data-design="574"] .facts .fact .mono { font-family: var(--font); font-weight: 900; letter-spacing: -0.04em; font-size: clamp(22px, 3vw, 34px); }
+
+/* ---------- Highlights: numbered poster panels on a hard grid ---------- */
+body[data-design="574"] .hl-grid { counter-reset: sw; gap: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); border-left: 2px solid var(--sw-rule); border-top: 2px solid var(--sw-rule); }
+body[data-design="574"] .hl { counter-increment: sw; background: var(--sl0); border-right: 2px solid var(--sw-rule); border-bottom: 2px solid var(--sw-rule); padding: 28px 24px; }
+body[data-design="574"] .hl::before { content: counter(sw, decimal-leading-zero); font-size: clamp(56px, 8vw, 96px); line-height: .8; font-weight: 900; letter-spacing: -0.06em; color: var(--p); }
+body[data-design="574"] .hl h3 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.05; font-weight: 900; letter-spacing: -0.03em; }
+body[data-design="574"] .hl .badge { background: var(--on); color: var(--surf); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+body[data-design="574"] .hl .hl-btn { border-radius: 0; text-transform: uppercase; letter-spacing: .06em; font-weight: 800; }
+
+/* ---------- Demo section: a framed black-ruled box ---------- */
+body[data-design="574"] .demo-sec { background: var(--sl0); border: 6px solid var(--sw-rule); }
+body[data-design="574"] .demo-sec .chip { border: 2px solid var(--sw-rule); font-weight: 700; }
+body[data-design="574"] .demo-sec .chip[aria-selected="true"] { background: var(--p); color: var(--on-p); border-color: var(--p); }
+body[data-design="574"] .demo-frame { border: 2px solid var(--sw-rule); background: var(--sl1); }
+
+/* ---------- Change list: ruled rows, red bars ---------- */
+body[data-design="574"] .abar { background: var(--sl2); border: 2px solid transparent; }
+body[data-design="574"] .abar::before { background: var(--pc); }
+body[data-design="574"] button.abar[aria-pressed="true"] { border-color: var(--p); }
+body[data-design="574"] .chg-group { gap: 0; }
+body[data-design="574"] .chg-group h3 { text-transform: uppercase; letter-spacing: .12em; font-size: 14px; line-height: 20px; font-weight: 800; color: var(--p); border-bottom: 4px solid var(--sw-rule); padding-bottom: 6px; margin-top: 18px; }
+body[data-design="574"] .change { background: transparent; border-bottom: 1px solid var(--outv); padding: 0 4px; }
+body[data-design="574"] .change[open] { background: var(--sl1); }
+body[data-design="574"] .change .ct { font-weight: 700; }
+
+/* ---------- Update card and other versions ---------- */
+body[data-design="574"] #update { border: 2px solid var(--sw-rule); background: var(--sl0); }
+body[data-design="574"] .vnav { gap: 0; border-top: 10px solid var(--sw-rule); }
+body[data-design="574"] .navcard { background: var(--sl0); padding: 20px 24px; border-bottom: 2px solid var(--sw-rule); }
+body[data-design="574"] .navcard.tonal { background: var(--on); color: var(--surf); }
+body[data-design="574"] .navcard.tonal .muted { color: var(--surf); }
+body[data-design="574"] .navcard strong { font-size: clamp(28px, 4vw, 44px); font-weight: 900; letter-spacing: -0.05em; line-height: 1; }
+body[data-design="574"] .navcard:hover strong { color: var(--p); }
+body[data-design="574"] .navcard.tonal:hover strong { color: var(--surf); text-decoration: underline; }

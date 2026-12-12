@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: a visual editor for the tabbed dashboard card</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 760px) { .ed { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.tabchips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tabchips .chip { min-width: 48px; justify-content: center; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools button { flex: 1 1 120px; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 16px; background: var(--sl2); }
+.picker p { flex-basis: 100%; }
+.picker button { flex: 1 1 140px; }
+.pv-bar { display: flex; overflow-x: auto; border-bottom: 1px solid var(--outv); }
+.pv-tab { flex: 1 0 auto; min-height: 48px; padding: 8px 12px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--onv); border-bottom: 3px solid transparent; white-space: nowrap; }
+.pv-tab.on { color: var(--p); border-bottom-color: var(--p); font-weight: 500; }
+.pv-body { padding: 16px 4px 4px; color: var(--onv); }
+.glyph { font-size: 18px; line-height: 1; }
+pre.yaml { margin: 0; padding: 12px; border-radius: 12px; background: var(--sl2); font-family: var(--mono); font-size: 13px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.err { color: var(--err); font-size: 13px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="tabbed-card-visual-editor">
+  <h1>A visual editor for the tabbed card</h1>
+  <p class="muted">Edit a pretend tabbed card with the built-in editor and watch the preview and the saved YAML change.</p>
+
+  <div class="ed">
+    <section class="card stack" aria-labelledby="ed-h">
+      <h2 id="ed-h" class="small">Tabbed card configuration</h2>
+      <label class="field" for="first">Tab shown first
+        <input type="number" id="first" min="1" step="1" inputmode="numeric">
+      </label>
+      <p class="err" id="first-err" hidden></p>
+
+      <div class="tabchips" role="group" aria-label="Tabs of the card" id="chips"></div>
+      <div class="picker" id="picker" hidden></div>
+
+      <div class="tools" role="group" aria-label="Change the chosen tab">
+        <button type="button" id="left">Move left</button>
+        <button type="button" id="right">Move right</button>
+        <button type="button" id="copy">Copy</button>
+        <button type="button" id="cut">Cut</button>
+        <button type="button" id="del">Delete</button>
+      </div>
+
+      <label class="field" for="label">Tab label
+        <input type="text" id="label" autocomplete="off">
+      </label>
+      <label class="field" for="icon">Tab icon
+        <select id="icon"></select>
+      </label>
+      <div class="note stack" id="nested">
+        <strong id="nested-h">Card in this tab</strong>
+        <label class="field" for="cardfield"><span id="cardfield-l">Title</span>
+          <input type="text" id="cardfield" autocomplete="off">
+        </label>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="pv-h">
+      <h2 id="pv-h" class="small">Preview of the card</h2>
+      <div class="card small-r">
+        <div class="pv-bar" id="pv-bar" aria-hidden="true"></div>
+        <p class="pv-body" id="pv-body"></p>
+      </div>
+      <h2 class="small">Saved YAML</h2>
+      <pre class="yaml" id="yaml"></pre>
+    </section>
+  </div>
+
+  <div class="note" aria-live="polite" id="out">The editor is open on tab 1.</div>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var ICONS = [
+    ["mdi:sofa", "Sofa", "▭"],
+    ["mdi:silverware-fork-knife", "Fork and knife", "⑂"],
+    ["mdi:weather-partly-cloudy", "Partly cloudy", "☁"],
+    ["mdi:lightbulb", "Light bulb", "✦"],
+    ["mdi:home", "Home", "⌂"]
+  ];
+  var CARDS = {
+    "entities": { name: "Entities", field: "title", fieldLabel: "Title", value: "My lights" },
+    "light": { name: "Light", field: "entity", fieldLabel: "Entity", value: "light.hallway" },
+    "weather-forecast": { name: "Weather forecast", field: "entity", fieldLabel: "Entity", value: "weather.home" }
+  };
+  function start() {
+    return {
+      type: "custom:tabbed-card",
+      options: { defaultTabIndex: 0 },
+      tabs: [
+        { card: { type: "entities", title: "Living room lights" }, attributes: { label: "Living room", icon: "mdi:sofa" } },
+        { card: { type: "light", entity: "light.kitchen" }, attributes: { label: "Kitchen", icon: "mdi:silverware-fork-knife" }, my_flag: "kept" },
+        { card: { type: "weather-forecast", entity: "weather.home" }, attributes: { label: "Weather", icon: "mdi:weather-partly-cloudy" } }
+      ],
+      custom_note: "kept"
+    };
+  }
+  var cfg, sel, clip, picking;
+  var $ = function (id) { return document.getElementById(id); };
+  var out = $("out");
+
+  ICONS.forEach(function (i) { var o = document.createElement("option"); o.value = i[0]; o.textContent = i[1] + " (" + i[0] + ")"; $("icon").appendChild(o); });
+  var none = document.createElement("option"); none.value = ""; none.textContent = "No icon"; $("icon").insertBefore(none, $("icon").firstChild);
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function glyph(icon) { for (var k = 0; k < ICONS.length; k++) if (ICONS[k][0] === icon) return ICONS[k][2]; return ""; }
+
+  function yaml(v, ind) {
+    ind = ind || "";
+    if (Array.isArray(v)) {
+      return v.map(function (item) {
+        var inner = yaml(item, ind + "  ");
+        return ind + "- " + inner.replace(/^\s+/, "");
+      }).join("\n");
+    }
+    if (v && typeof v === "object") {
+      return Object.keys(v).filter(function (k) {
+        var x = v[k];
+        return !(x && typeof x === "object" && !Array.isArray(x) && Object.keys(x).length === 0);
+      }).map(function (k) {
+        var x = v[k];
+        if (Array.isArray(x) && x.length === 0) return ind + k + ": []";
+        if (x && typeof x === "object") return ind + k + ":\n" + yaml(x, ind + "  ");
+        return ind + k + ": " + x;
+      }).join("\n");
+    }
+    return ind + String(v);
+  }
+
+  function render(focusId) {
+    var n = cfg.tabs.length;
+    var first = (cfg.options && typeof cfg.options.defaultTabIndex === "number") ? cfg.options.defaultTabIndex : 0;
+    $("first").max = String(n);
+    if (document.activeElement !== $("first")) $("first").value = String(first + 1);
+
+    var chips = $("chips");
+    chips.textContent = "";
+    cfg.tabs.forEach(function (t, k) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = String(k + 1);
+      b.setAttribute("aria-pressed", String(k === sel));
+      b.setAttribute("aria-label", "Tab " + (k + 1));
+      b.id = "chip-" + k;
+      b.addEventListener("click", function () { sel = k; picking = false; out.textContent = "Tab " + (k + 1) + " is chosen."; render("chip-" + k); });
+      chips.appendChild(b);
+    });
+    var add = document.createElement("button");
+    add.type = "button"; add.className = "chip"; add.id = "add"; add.textContent = "+";
+    add.setAttribute("aria-label", "Add tab"); add.setAttribute("aria-expanded", String(!!picking));
+    add.addEventListener("click", function () { picking = !picking; out.textContent = picking ? "Pick the card for the new tab." : "Adding a tab was cancelled."; render(picking ? "pick-entities" : "add"); });
+    chips.appendChild(add);
+
+    var pk = $("picker");
+    pk.hidden = !picking;
+    pk.textContent = "";
+    if (picking) {
+      var p = document.createElement("p"); p.className = "small"; p.textContent = "Pick the card for the new tab."; pk.appendChild(p);
+      Object.keys(CARDS).forEach(function (type) {
+        var b = document.createElement("button"); b.type = "button"; b.id = "pick-" + type; b.textContent = CARDS[type].name;
+        b.addEventListener("click", function () { var c = { type: type }; c[CARDS[type].field] = CARDS[type].value; addTab(c); });
+        pk.appendChild(b);
+      });
+      if (clip) {
+        var pb = document.createElement("button"); pb.type = "button"; pb.className = "tonal"; pb.textContent = "Paste the copied card";
+        pb.addEventListener("click", function () { addTab(clone(clip)); });
+        pk.appendChild(pb);
+      }
+    }
+
+    var has = n > 0;
+    $("left").disabled = !has || sel === 0;
+    $("right").disabled = !has || sel >= n - 1;
+    $("copy").disabled = !has; $("cut").disabled = !has; $("del").disabled = !has;
+    $("label").disabled = !has; $("icon").disabled = !has; $("cardfield").disabled = !has;
+
+    var tab = has ? cfg.tabs[sel] : null;
+    var attrs = (tab && tab.attributes) || {};
+    if (document.activeElement !== $("label")) $("label").value = attrs.label || "";
+    $("icon").value = attrs.icon || "";
+    if (tab) {
+      var info = CARDS[tab.card.type];
+      $("nested-h").textContent = "Card in this tab: " + info.name;
+      $("cardfield-l").textContent = info.fieldLabel;
+      if (document.activeElement !== $("cardfield")) $("cardfield").value = tab.card[info.field] || "";
+    } else {
+      $("nested-h").textContent = "This card has no tabs. Press Add tab.";
+      $("cardfield").value = "";
+    }
+
+    var bar = $("pv-bar");
+    bar.textContent = "";
+    cfg.tabs.forEach(function (t, k) {
+      var d = document.createElement("div");
+      d.className = "pv-tab" + (k === first ? " on" : "");
+      var a = t.attributes || {};
+      if (a.icon) { var g = document.createElement("span"); g.className = "glyph"; g.textContent = glyph(a.icon); d.appendChild(g); }
+      var s = document.createElement("span"); s.textContent = a.label || ("Tab " + (k + 1)); d.appendChild(s);
+      bar.appendChild(d);
+    });
+    var shown = cfg.tabs[first];
+    $("pv-body").textContent = shown
+      ? "Opens on " + ((shown.attributes && shown.attributes.label) || "tab " + (first + 1)) + ", showing its " + CARDS[shown.card.type].name + " card."
+      : "No tabs yet.";
+    $("yaml").textContent = yaml(cfg);
+    if (focusId && $(focusId)) $(focusId).focus();
+  }
+
+  function addTab(card) {
+    var number = cfg.tabs.length + 1;
+    cfg.tabs.push({ card: card, attributes: { label: "Tab " + number } });
+    sel = cfg.tabs.length - 1;
+    picking = false;
+    out.textContent = "Added tab " + number + " with a " + CARDS[card.type].name + " card.";
+    fixFirst();
+    render("label");
+  }
+
+  function fixFirst() {
+    var n = cfg.tabs.length;
+    if (!cfg.options) return;
+    if (cfg.options.defaultTabIndex > n - 1) cfg.options.defaultTabIndex = Math.max(0, n - 1);
+  }
+
+  function move(d) {
+    var t = cfg.tabs.splice(sel, 1)[0];
+    cfg.tabs.splice(sel + d, 0, t);
+    sel += d;
+    out.textContent = ((t.attributes && t.attributes.label) || "The tab") + " moved " + (d < 0 ? "left" : "right") + ". It is now tab " + (sel + 1) + ".";
+    render(d < 0 ? (sel === 0 ? "right" : "left") : (sel === cfg.tabs.length - 1 ? "left" : "right"));
+  }
+
+  function remove(word) {
+    var t = cfg.tabs.splice(sel, 1)[0];
+    if (sel > cfg.tabs.length - 1) sel = Math.max(0, cfg.tabs.length - 1);
+    fixFirst();
+    out.textContent = ((t.attributes && t.attributes.label) || "The tab") + " was " + word + ". " + cfg.tabs.length + " tabs left.";
+    render("add");
+  }
+
+  $("left").addEventListener("click", function () { move(-1); });
+  $("right").addEventListener("click", function () { move(1); });
+  $("copy").addEventListener("click", function () { clip = clone(cfg.tabs[sel].card); out.textContent = "The card in tab " + (sel + 1) + " was copied. Press Add tab to paste it."; render("copy"); });
+  $("cut").addEventListener("click", function () { clip = clone(cfg.tabs[sel].card); remove("cut. Press Add tab to paste its card"); });
+  $("del").addEventListener("click", function () { remove("deleted"); });
+
+  $("label").addEventListener("input", function () {
+    var t = cfg.tabs[sel]; t.attributes = t.attributes || {};
+    var v = $("label").value.trim();
+    if (v) t.attributes.label = v; else delete t.attributes.label;
+    out.textContent = v ? "Tab " + (sel + 1) + " is now called " + v + "." : "Tab " + (sel + 1) + " has no label, so its label leaves the YAML.";
+    render();
+  });
+  $("icon").addEventListener("change", function () {
+    var t = cfg.tabs[sel]; t.attributes = t.attributes || {};
+    var v = $("icon").value;
+    if (v) t.attributes.icon = v; else delete t.attributes.icon;
+    out.textContent = v ? "Tab " + (sel + 1) + " now uses the icon " + v + "." : "Tab " + (sel + 1) + " has no icon.";
+    render();
+  });
+  $("cardfield").addEventListener("input", function () {
+    var t = cfg.tabs[sel]; var f = CARDS[t.card.type].field; var v = $("cardfield").value.trim();
+    if (v) t.card[f] = v; else delete t.card[f];
+    out.textContent = "The card in tab " + (sel + 1) + " was changed.";
+    render();
+  });
+  $("first").addEventListener("input", function () {
+    var raw = $("first").value.trim();
+    var n = cfg.tabs.length;
+    var v = Number(raw);
+    var err = $("first-err");
+    if (!raw || !/^\d+$/.test(raw) || v < 1 || v > n) {
+      err.hidden = false;
+      err.textContent = "Enter a whole number from 1 to " + n + ".";
+      out.textContent = "That tab number does not exist, so nothing changed.";
+      return;
+    }
+    err.hidden = true;
+    cfg.options = cfg.options || {};
+    cfg.options.defaultTabIndex = v - 1;
+    out.textContent = "The card now opens on tab " + v + ".";
+    render();
+  });
+
+  function reset() {
+    cfg = start(); sel = 0; clip = null; picking = false;
+    $("first-err").hidden = true;
+    $("first").value = "1";
+    out.textContent = "The editor is open on tab 1.";
+    render();
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

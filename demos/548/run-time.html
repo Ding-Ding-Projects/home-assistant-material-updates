@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the true run time after a Core update</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.sum { font-size: 22px; font-weight: 600; }
+td.num { font-family: var(--mono); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="run-time">
+  <h1>The true run time after a Core update</h1>
+  <p class="muted">Pick a build and how Core's end is known, then finish a pretend run of Backup, Supervisor and Core and read the times.</p>
+
+  <div class="row" role="group" aria-label="Build">
+    <button type="button" class="chip" data-build="547" aria-pressed="false">Build 547</button>
+    <button type="button" class="chip" data-build="548" aria-pressed="true">Build 548</button>
+  </div>
+  <div class="row" role="group" aria-label="How Core's end is known">
+    <button type="button" class="chip" data-end="entity" aria-pressed="true">Core's own change time</button>
+    <button type="button" class="chip" data-end="conn" aria-pressed="false">When the connection came back</button>
+    <button type="button" class="chip" data-end="none" aria-pressed="false">Unknown</button>
+  </div>
+
+  <section class="card stack" aria-labelledby="r-h">
+    <h2 id="r-h" class="small">Updates finished</h2>
+    <p class="sum" id="sum">Run not finished yet.</p>
+    <div class="scroll-x">
+      <table>
+        <thead><tr><th>Step</th><th>Time</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="row"><button type="button" class="filled" id="finish">Finish the pretend run</button></div>
+  </section>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  // Seconds from the start of the run. Core really ended at 154 s; the connection came back at 156 s.
+  var STEPS = [["Backup", 0, 18], ["Supervisor", 18, 43], ["Core", 43, 154]];
+  var CONN = 156;
+  var build, end, done;
+  var $ = function (id) { return document.getElementById(id); };
+  var live = $("live");
+  function mmss(s) { var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
+
+  function result() {
+    var rows = [["Backup", mmss(18)], ["Supervisor", mmss(25)]], total;
+    if (build === 547) {
+      rows.push(["Core", "No time shown"]);
+      total = "Whole run: " + mmss(43);
+      return { rows: rows, total: total, note: "Build 547 read Core's end before Core came back, got nothing and dropped it, so the whole run reads 0:43 instead of about 2:34." };
+    }
+    if (end === "entity") { rows.push(["Core", mmss(154 - 43)]); total = "Whole run: " + mmss(154); return { rows: rows, total: total, note: "Build 548 takes Core's end from its own change time." }; }
+    if (end === "conn") { rows.push(["Core", "about " + mmss(CONN - 43)]); total = "Whole run: about " + mmss(CONN); return { rows: rows, total: total, note: "Build 548 uses the moment the connection came back, marked about." }; }
+    rows.push(["Core", "End unknown"]); total = "Whole run: at least " + mmss(43);
+    return { rows: rows, total: total, note: "Build 548 says at least when an end is truly unknown, never a wrong number." };
+  }
+  function render() {
+    document.querySelectorAll("[data-build]").forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.build) === build)); });
+    document.querySelectorAll("[data-end]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.end === end)); });
+    var tb = $("rows"); tb.innerHTML = "";
+    var r = done ? result() : null;
+    var rows = r ? r.rows : STEPS.map(function (s) { return [s[0], "Waiting"]; });
+    rows.forEach(function (x) { var tr = document.createElement("tr"); var a = document.createElement("td"); a.textContent = x[0]; var b = document.createElement("td"); b.className = "num"; b.textContent = x[1]; tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr); });
+    $("sum").textContent = r ? r.total : "Run not finished yet.";
+    return r;
+  }
+  $("finish").addEventListener("click", function () { done = true; var r = render(); live.textContent = r.total + ". " + r.note; });
+  document.querySelectorAll("[data-build]").forEach(function (b) { b.addEventListener("click", function () { build = Number(b.dataset.build); var r = render(); live.textContent = "Build " + build + " chosen." + (r ? " " + r.total + ". " + r.note : ""); }); });
+  document.querySelectorAll("[data-end]").forEach(function (b) { b.addEventListener("click", function () { end = b.dataset.end; var r = render(); live.textContent = b.textContent + " chosen." + (r ? " " + r.total + ". " + r.note : ""); }); });
+  function reset() { build = 548; end = "entity"; done = false; render(); live.textContent = "Press Finish the pretend run."; }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

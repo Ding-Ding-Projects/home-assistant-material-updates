@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: keep recordings only in the cloud</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.h2 { font-size: 18px; line-height: 24px; font-weight: 500; }
+.sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.rec { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.rec .why { grid-column: 1 / -1; font-size: 13px; color: var(--onv); }
+.ask { border: 2px solid var(--p); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="cloud-only-recordings">
+  <h1>Keep recordings only in the cloud</h1>
+  <p class="muted">Turn off This system, run an hourly batch, and see which local recordings are removed and which are kept, with the reason.</p>
+
+  <section class="card stack" aria-labelledby="w-h">
+    <h2 id="w-h" class="h2">Where recordings go</h2>
+    <label class="sw" for="here"><span>This system</span><input type="checkbox" class="switch" role="switch" id="here" checked></label>
+    <label class="sw" for="cloud"><span>Cloud place: OneDrive, on and running</span><input type="checkbox" class="switch" role="switch" id="cloud" checked></label>
+    <label class="sw" for="answers"><span>The cloud place answers</span><input type="checkbox" class="switch" role="switch" id="answers" checked></label>
+    <div class="card tonal stack ask" id="ask" hidden>
+      <p>Keep recordings only in the cloud? Once an hour, recordings that the cloud place holds with the same size and checksum are removed from this system. Anything that does not match is kept.</p>
+      <div class="row"><button type="button" class="filled" id="yes">Turn off This system</button><button type="button" id="no">Cancel</button></div>
+    </div>
+    <p class="note" id="card-note"></p>
+    <div class="row"><button type="button" class="tonal" id="run">Run this hour's batch</button></div>
+  </section>
+
+  <section class="card stack" aria-labelledby="r-h">
+    <h2 id="r-h" class="h2">Local recordings</h2>
+    <ul class="list" id="recs"></ul>
+  </section>
+
+  <p class="note" id="status" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var recs, hereOn;
+  function init() {
+    hereOn = true;
+    $("here").checked = true; $("cloud").checked = true; $("answers").checked = true; $("ask").hidden = true;
+    recs = [
+      { name: "Driveway 07:30, 40 min", sent: true, cloud: true, size: true, sum: "same", state: "here" },
+      { name: "Garden 09:00, 60 min", sent: true, cloud: true, size: true, sum: "same", state: "here" },
+      { name: "Driveway 18:12, 25 min", sent: false, state: "here" },
+      { name: "Hall 08:12, 20 min", sent: true, cloud: false, state: "here" },
+      { name: "Garden 13:18, 50 min", sent: true, cloud: true, size: false, state: "here" },
+      { name: "Driveway 12:00, 10 min", sent: true, cloud: true, size: true, sum: "different", state: "here" },
+      { name: "Hall 19:48, 30 min", sent: true, cloud: true, size: true, sum: "none", state: "here" }
+    ];
+  }
+  function say(m) { $("status").textContent = m; }
+  function mk(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+  function render() {
+    $("here").checked = hereOn;
+    var n = $("card-note");
+    if (hereOn) n.textContent = "Recordings are kept on this system and in the cloud. No batch runs.";
+    else if (!$("cloud").checked) n.textContent = "No cloud place is on and running, so nothing is removed.";
+    else n.textContent = "Recordings are kept only in the cloud. A batch runs once an hour.";
+    $("run").disabled = hereOn;
+    var ul = $("recs"); ul.innerHTML = "";
+    recs.forEach(function (r) {
+      var li = mk("li"); var box = mk("div", "rec"); box.style.width = "100%";
+      box.appendChild(mk("span", "", r.name));
+      var b = mk("span", "badge" + (r.state === "removed" ? " good" : r.state === "kept" ? " error" : ""), r.state === "removed" ? "Only in the cloud" : r.state === "kept" ? "Kept here" : "On this system");
+      box.appendChild(b);
+      if (r.why) box.appendChild(mk("span", "why", r.why));
+      li.appendChild(box); ul.appendChild(li);
+    });
+  }
+  function check(r) {
+    if (!r.sent) return "Kept: it was never sent to the cloud.";
+    if (!r.cloud) return "Kept: the cloud copy is missing.";
+    if (!r.size) return "Kept: the cloud copy has a different size.";
+    if (r.sum === "different") return "Kept: the cloud copy has a different checksum.";
+    if (r.sum === "none") return "Kept: the cloud place gave no checksum.";
+    return null;
+  }
+  $("here").addEventListener("change", function () {
+    if (!$("here").checked) { $("here").checked = true; $("ask").hidden = false; $("yes").focus(); say("Turning off This system asks first."); return; }
+    hereOn = true; render(); say("This system is on again. The batches stop.");
+  });
+  $("yes").addEventListener("click", function () { hereOn = false; $("ask").hidden = true; render(); say("This system is off. Press Run this hour's batch."); });
+  $("no").addEventListener("click", function () { $("ask").hidden = true; say("Nothing changed."); });
+  $("cloud").addEventListener("change", function () { render(); });
+  $("run").addEventListener("click", function () {
+    if (!$("cloud").checked) { say("No cloud place is on and running. Nothing was removed."); render(); return; }
+    if (!$("answers").checked) { say("The cloud place did not answer. The batch stopped with nothing removed."); return; }
+    var removed = 0, kept = 0;
+    recs.forEach(function (r) {
+      if (r.state === "removed") return;
+      var why = check(r);
+      if (why) { r.state = "kept"; r.why = why; kept++; }
+      else { r.state = "removed"; r.why = "Removed here: the cloud copy has the same size and checksum."; removed++; }
+    });
+    render();
+    say("Batch done: " + removed + " removed from this system, " + kept + " kept.");
+  });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { init(); render(); say("The demo is back at its first state."); });
+  init(); render(); say("This system is on. Every recording is also kept here.");
+})();
+</script>
+</body>
+</html>

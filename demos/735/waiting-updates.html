@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: updates that wait and start by themselves</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.urow { background: var(--sl1); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.urow .t { font-weight: 500; }
+.urow .s { font-size: 14px; color: var(--onv); }
+.urow.bad { background: var(--errc); color: var(--on-errc); }
+.urow.bad .s { color: inherit; }
+.h2 { font-size: 18px; line-height: 24px; font-weight: 500; }
+.sw { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.sched { font-family: var(--mono); font-size: 14px; overflow-wrap: anywhere; }
+.err { color: var(--err); font-size: 13px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="waiting-updates">
+  <h1>Updates that wait and start by themselves</h1>
+  <p class="muted">Start a pretend backup and queue an update after it, or pretend the Supervisor is busy and watch the update try again on its own.</p>
+
+  <section class="card stack" aria-labelledby="bk-h">
+    <h2 id="bk-h" class="h2">Backup</h2>
+    <div class="row"><button type="button" class="filled" id="backup">Back up now</button></div>
+    <div class="bar" role="progressbar" aria-label="Backup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bbar"><i id="bfill" style="width:0%"></i></div>
+    <p class="small muted" id="bstate">No backup is running.</p>
+    <label class="sw" for="busy"><input type="checkbox" class="switch" role="switch" id="busy"> Pretend the Supervisor is busy</label>
+  </section>
+
+  <section class="card stack" aria-labelledby="up-h">
+    <h2 id="up-h" class="h2">Updates</h2>
+    <p class="small muted">Pretend clock: <span class="mono" id="clock"></span></p>
+    <div id="rows" class="stack"></div>
+    <div class="note" id="waitcard" hidden></div>
+  </section>
+
+  <section class="card stack" aria-labelledby="rs-h">
+    <h2 id="rs-h" class="h2">When the Supervisor is busy</h2>
+    <label class="sw" for="qon"><input type="checkbox" class="switch" role="switch" id="qon" checked> Try again by itself</label>
+    <div class="fields">
+      <label class="field" for="tries">Number of tries (1 to 100)<input type="number" id="tries" min="1" max="100" value="15"></label>
+      <label class="field" for="first">First wait (doubles each time)<select id="first">
+        <option value="5">5 seconds</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option><option value="3600">1 hour</option>
+      </select></label>
+      <label class="field" for="longest">Longest wait<select id="longest">
+        <option value="60">1 minute</option><option value="300" selected>5 minutes</option><option value="900">15 minutes</option><option value="3600">1 hour</option><option value="21600">6 hours</option><option value="86400">24 hours</option>
+      </select></label>
+    </div>
+    <p class="err" id="tries-err" hidden>Choose a number from 1 to 100.</p>
+    <p class="sched" id="sched"></p>
+    <div class="row"><button type="button" id="defaults">Reset to default</button></div>
+  </section>
+
+  <p class="note" id="status" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var now, backupOn, backupP, quiet, ups, current;
+  var START = 16 * 3600;
+
+  function init() {
+    now = START; backupOn = false; backupP = 0; quiet = 0; current = null;
+    ups = [
+      { name: "Home Assistant Core", from: "2026.12.1", to: "2026.12.2", state: "available" },
+      { name: "Supervisor", from: "2026.12.2", to: "2026.12.3", state: "available" },
+      { name: "App: File editor", from: "5.8.0", to: "5.9.0", state: "available" }
+    ];
+    $("busy").checked = false;
+  }
+  function say(m) { $("status").textContent = m; }
+  function hhmmss(t) { t = ((t % 86400) + 86400) % 86400; var p = function (x) { return (x < 10 ? "0" : "") + x; }; return p(Math.floor(t / 3600)) + ":" + p(Math.floor(t / 60) % 60) + ":" + p(t % 60); }
+  function dur(s) {
+    if (s < 60) return s + " s";
+    if (s < 3600) return Math.round(s / 6) / 10 + " min";
+    return Math.round(s / 360) / 10 + " h";
+  }
+  function settings() {
+    var tries = parseInt($("tries").value, 10);
+    var ok = !isNaN(tries) && tries >= 1 && tries <= 100;
+    return { on: $("qon").checked, tries: ok ? tries : 15, ok: ok, first: +$("first").value, longest: +$("longest").value };
+  }
+  function waitFor(k, s) { return Math.min(s.first * Math.pow(2, k), s.longest); }
+  function renderSettings() {
+    var s = settings();
+    $("tries-err").hidden = s.ok;
+    $("tries").setAttribute("aria-invalid", String(!s.ok));
+    if (!s.on) { $("sched").textContent = "Queuing is off. A busy answer ends the update at once."; return; }
+    var parts = [], total = 0;
+    for (var k = 0; k < s.tries; k++) { var w = waitFor(k, s); total += w; if (k < 6) parts.push(dur(w)); }
+    $("sched").textContent = "Waits: " + parts.join(", ") + (s.tries > 6 ? ", and so on" : "") + ". Total wait: " + dur(total) + " over " + s.tries + (s.tries === 1 ? " try." : " tries.");
+  }
+
+  function mk(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+  function btn(label, cls, aria, fn) { var b = mk("button", cls, label); b.type = "button"; if (aria) b.setAttribute("aria-label", aria); b.addEventListener("click", fn); return b; }
+  function busyNow() { return backupOn || current; }
+
+  function render() {
+    $("clock").textContent = hhmmss(now);
+    $("backup").disabled = backupOn;
+    $("bfill").style.width = backupP + "%";
+    $("bbar").setAttribute("aria-valuenow", String(backupP));
+    $("bstate").textContent = backupOn ? "A backup is running: " + backupP + "%." : (quiet > 0 ? "The backup finished. Waiting updates start after 30 s of quiet: " + quiet + " s left." : "No backup is running.");
+
+    var box = $("rows"); box.innerHTML = "";
+    ups.forEach(function (u) {
+      var r = mk("div", "urow" + (u.state === "failed" ? " bad" : ""));
+      r.appendChild(mk("div", "t", u.name + ": " + u.from + " to " + u.to));
+      var row = mk("div", "row");
+      if (u.state === "available") {
+        r.appendChild(mk("div", "s", "Update available."));
+        if (busyNow()) row.appendChild(btn(backupOn ? "Update after backup" : "Update after it", "filled", (backupOn ? "Update after backup: " : "Update after it: ") + u.name, function () { u.state = "waiting"; say(u.name + " waits for " + (backupOn ? "the backup" : current.name) + " and starts by itself."); render(); }));
+        else row.appendChild(btn("Update", "filled", "Update " + u.name, function () { begin(u); }));
+      } else if (u.state === "waiting") {
+        r.appendChild(mk("div", "s", "Waits for: " + (backupOn ? "the backup" : current ? current.name : "30 s of quiet") + "."));
+        row.appendChild(btn("Don't wait for it", "", "Don't wait for it: " + u.name, function () { u.state = "available"; say(u.name + " left the waiting list."); render(); }));
+      } else if (u.state === "retry") {
+        var s = settings();
+        r.appendChild(mk("div", "s", "The Supervisor is not ready. Try " + u.tries + " of " + s.tries + " was refused. Next try at " + hhmmss(u.nextAt) + "."));
+        row.appendChild(btn("Try now", "tonal", "Try now: " + u.name, function () { u.nextAt = now; attempt(u); }));
+        row.appendChild(btn("Stop trying", "", "Stop trying: " + u.name, function () { u.state = "available"; current = null; say("Stopped trying " + u.name + "."); render(); }));
+      } else if (u.state === "installing") {
+        var b = mk("div", "bar"); b.setAttribute("role", "progressbar"); b.setAttribute("aria-label", u.name + " install progress");
+        b.setAttribute("aria-valuemin", "0"); b.setAttribute("aria-valuemax", "100"); b.setAttribute("aria-valuenow", String(u.p));
+        var i = mk("i"); i.style.width = u.p + "%"; b.appendChild(i); r.appendChild(b);
+        r.appendChild(mk("div", "s", "Installing: " + u.p + "%."));
+      } else if (u.state === "done") {
+        r.appendChild(mk("div", "s", "Up to date: " + u.to + "."));
+      } else if (u.state === "failed") {
+        r.appendChild(mk("div", "s", u.why));
+        row.appendChild(btn("Try again", "", "Try again: " + u.name, function () { u.state = "available"; render(); }));
+      }
+      if (row.childNodes.length) r.appendChild(row);
+      box.appendChild(r);
+    });
+
+    var waiting = ups.filter(function (u) { return u.state === "waiting"; });
+    $("waitcard").hidden = !waiting.length;
+    $("waitcard").textContent = waiting.length ? "Waiting updates, in order: " + waiting.map(function (u) { return u.name; }).join(", ") + ". They start one at a time." : "";
+    renderSettings();
+  }
+
+  function begin(u) {
+    current = u;
+    attempt(u, true);
+  }
+  function attempt(u, first) {
+    var s = settings();
+    if ($("busy").checked) {
+      if (!s.on) { u.state = "failed"; u.why = "Did not start: the Supervisor is not ready. Queuing is off."; current = null; say(u.why); render(); return; }
+      u.tries = first ? 1 : (u.tries || 0) + 1;
+      if (u.tries > s.tries) { u.state = "failed"; u.why = "Did not start after " + s.tries + " tries."; current = null; say(u.name + ": " + u.why); render(); return; }
+      u.state = "retry"; u.nextAt = now + waitFor(u.tries - 1, s);
+      say(u.name + " was refused because the Supervisor is busy. It tries again by itself at " + hhmmss(u.nextAt) + ".");
+      render(); return;
+    }
+    u.state = "installing"; u.p = 0; current = u;
+    say(u.name + " is installing.");
+    render();
+  }
+
+  function tick() {
+    now += 1;
+    if (backupOn) {
+      backupP = Math.min(100, backupP + 10);
+      if (backupP >= 100) { backupOn = false; backupP = 0; quiet = 30; say("The backup finished. Waiting updates start after 30 s of quiet."); }
+    } else if (quiet > 0 && !current) {
+      quiet = Math.max(0, quiet - 5);
+      if (quiet === 0) startWaiting();
+    }
+    ups.forEach(function (u) {
+      if (u.state === "retry" && now >= u.nextAt) attempt(u);
+      if (u.state === "installing") {
+        u.p = Math.min(100, u.p + 20);
+        if (u.p >= 100) { u.state = "done"; current = null; say(u.name + " is up to date."); quiet = ups.some(function (x) { return x.state === "waiting"; }) ? 30 : 0; }
+      }
+    });
+    render();
+  }
+  function startWaiting() {
+    var u = ups.filter(function (x) { return x.state === "waiting"; })[0];
+    if (u) { say(u.name + " started by itself."); begin(u); }
+  }
+
+  $("backup").addEventListener("click", function () { backupOn = true; backupP = 0; quiet = 0; say("A pretend backup started."); render(); });
+  $("busy").addEventListener("change", function () { say($("busy").checked ? "The pretend Supervisor now answers that it is not ready." : "The pretend Supervisor is ready again."); });
+  ["qon", "tries", "first", "longest"].forEach(function (id) { $(id).addEventListener("input", render); $(id).addEventListener("change", render); });
+  $("defaults").addEventListener("click", function () { $("qon").checked = true; $("tries").value = "15"; $("first").value = "15"; $("longest").value = "300"; say("Retry settings are back to their defaults."); render(); });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { init(); $("defaults").click(); say("The demo is back at its first state."); });
+
+  init(); render(); say("Nothing is running. Press Back up now or Update.");
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

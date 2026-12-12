@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: actions wait in a Queue</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.q { background: var(--sl1); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.q .t { font-weight: 500; overflow-wrap: anywhere; }
+.q .why { font-size: 14px; color: var(--onv); }
+.q.need { background: var(--amberc); color: var(--amber); }
+.q.need .why { color: inherit; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .q.need { color: #ffe9a8; } }
+:root[data-theme="dark"] .q.need { color: #ffe9a8; }
+.lane-h { font-size: 18px; line-height: 24px; font-weight: 500; }
+.offer { display: flex; flex-direction: column; gap: 8px; }
+.empty { color: var(--onv); font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="action-queue">
+  <h1>Actions wait in a Queue</h1>
+  <p class="muted">Start a pretend backup, then press an app button while it runs and queue the action instead of seeing an error.</p>
+
+  <section class="card stack" aria-labelledby="b-h">
+    <h2 id="b-h" class="lane-h">Backups</h2>
+    <div class="row">
+      <button type="button" class="filled" id="backup">Back up now</button>
+      <label class="row small" for="fail" style="min-height:48px"><input type="checkbox" id="fail" style="width:24px;height:24px"> Make the backup fail</label>
+    </div>
+    <div class="bar" role="progressbar" aria-label="Backup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bbar"><i id="bfill" style="width:0%"></i></div>
+    <p class="small muted" id="bstate">No backup is running.</p>
+  </section>
+
+  <section class="card stack" aria-labelledby="a-h">
+    <h2 id="a-h" class="lane-h">App: File editor</h2>
+    <div class="row">
+      <button type="button" data-act="Restart app: File editor">Restart app</button>
+      <button type="button" data-act="Stop app: File editor">Stop app</button>
+      <button type="button" data-act="Rebuild app: File editor">Rebuild app</button>
+    </div>
+    <div class="offer" id="offer" hidden>
+      <p class="note" id="offer-text"></p>
+      <div class="row">
+        <button type="button" class="filled" id="queue-it">Queue it</button>
+        <button type="button" id="not-now">Not now</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="q-h">
+    <h2 id="q-h" class="lane-h">Settings &gt; System &gt; Queue</h2>
+    <div class="stack">
+      <h3 class="small muted">Running now</h3>
+      <div id="running"></div>
+      <h3 class="small muted">Needs you</h3>
+      <div id="needs" class="stack"></div>
+      <h3 class="small muted">Waiting: backups, apps and the system</h3>
+      <div id="waiting" class="stack"></div>
+      <h3 class="small muted">Finished today</h3>
+      <ul class="list" id="done"></ul>
+    </div>
+  </section>
+
+  <p class="note" id="status" aria-live="polite">Nothing is running.</p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var backupP, backupOn, running, waiting, needs, done, pending, timer;
+
+  function init() {
+    backupP = 0; backupOn = false; running = null; waiting = []; needs = []; done = []; pending = null;
+    $("fail").checked = false;
+    $("offer").hidden = true;
+  }
+  function say(m) { $("status").textContent = m; }
+  function mk(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+  function btn(label, cls, aria, fn) { var b = mk("button", cls, label); b.type = "button"; if (aria) b.setAttribute("aria-label", aria); b.addEventListener("click", fn); return b; }
+
+  function render() {
+    $("backup").textContent = backupOn ? "Queue a backup" : "Back up now";
+    $("bfill").style.width = backupP + "%";
+    $("bbar").setAttribute("aria-valuenow", String(backupP));
+    $("bstate").textContent = backupOn ? "A backup is running: " + backupP + "%." : "No backup is running.";
+
+    var r = $("running"); r.innerHTML = "";
+    if (backupOn) r.appendChild(mk("div", "q", "Back up now: Full backup, " + backupP + "%"));
+    else if (running) r.appendChild(mk("div", "q", running.name + ", " + running.p + "%"));
+    else r.appendChild(mk("p", "empty", "Nothing is running."));
+
+    var w = $("waiting"); w.innerHTML = "";
+    if (!waiting.length) w.appendChild(mk("p", "empty", "No action is waiting."));
+    waiting.forEach(function (q, i) {
+      var box = mk("div", "q");
+      box.appendChild(mk("div", "t", (i + 1) + ". " + q.name));
+      box.appendChild(mk("div", "why", "Runs after: " + (i === 0 ? (backupOn ? "Back up now: Full backup" : running ? running.name : "nothing, it starts next") : waiting[i - 1].name)));
+      var row = mk("div", "row");
+      var up = btn("Move up", "", "Move " + q.name + " up", function () { var t = waiting[i - 1]; waiting[i - 1] = q; waiting[i] = t; say(q.name + " moved up to place " + i + "."); render(); });
+      up.disabled = i === 0;
+      var down = btn("Move down", "", "Move " + q.name + " down", function () { var t = waiting[i + 1]; waiting[i + 1] = q; waiting[i] = t; say(q.name + " moved down to place " + (i + 2) + "."); render(); });
+      down.disabled = i === waiting.length - 1;
+      row.appendChild(up); row.appendChild(down);
+      row.appendChild(btn("Cancel", "", "Cancel " + q.name, function () { waiting.splice(i, 1); say("Cancelled " + q.name + "."); render(); }));
+      box.appendChild(row);
+      w.appendChild(box);
+    });
+
+    var n = $("needs"); n.innerHTML = "";
+    if (!needs.length) n.appendChild(mk("p", "empty", "Nothing needs you."));
+    needs.forEach(function (q, i) {
+      var box = mk("div", "q need");
+      box.appendChild(mk("div", "t", q.name));
+      box.appendChild(mk("div", "why", "Not run: the backup it waited for failed. It keeps its place."));
+      var row = mk("div", "row");
+      row.appendChild(btn("Try again", "tonal", "Try again: " + q.name, function () { needs.splice(i, 1); waiting.unshift(q); say(q.name + " is back at the front of the line."); render(); startNext(); }));
+      row.appendChild(btn("Run now", "", "Run now: " + q.name, function () { needs.splice(i, 1); waiting.unshift(q); say("Running " + q.name + " now."); render(); startNext(); }));
+      row.appendChild(btn("Cancel", "", "Cancel " + q.name, function () { needs.splice(i, 1); say("Cancelled " + q.name + "."); render(); }));
+      box.appendChild(row);
+      n.appendChild(box);
+    });
+
+    var d = $("done"); d.innerHTML = "";
+    if (!done.length) d.appendChild(mk("li", "empty", "Nothing has finished yet."));
+    done.forEach(function (x) { d.appendChild(mk("li", "", x)); });
+  }
+
+  function startNext() {
+    if (backupOn || running) return;
+    var q = waiting.shift();
+    if (!q) return;
+    running = { name: q.name, p: 0 };
+    say(q.name + " started by itself.");
+    render();
+  }
+
+  function tick() {
+    if (backupOn) {
+      backupP = Math.min(100, backupP + 5);
+      if ($("fail").checked && backupP >= 60) {
+        backupOn = false; backupP = 0;
+        done.push("Back up now: Full backup, failed");
+        while (waiting.length) needs.push(waiting.shift());
+        say("The backup failed. The actions that waited for it were not run and wait under Needs you.");
+        render(); return;
+      }
+      if (backupP >= 100) {
+        backupOn = false; backupP = 0;
+        done.push("Back up now: Full backup, finished");
+        say("The backup finished.");
+        render(); startNext(); return;
+      }
+      render(); return;
+    }
+    if (running) {
+      running.p = Math.min(100, running.p + 25);
+      if (running.p >= 100) { done.push(running.name + ", finished"); say(running.name + " finished."); running = null; render(); startNext(); return; }
+      render();
+    }
+  }
+
+  $("backup").addEventListener("click", function () {
+    if (backupOn) { waiting.push({ name: "Back up now: Full backup" }); say("A second backup is queued and will run after this one."); render(); return; }
+    backupOn = true; backupP = 0; say("A pretend backup started. It takes about 20 seconds."); render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-act]"), function (b) {
+    b.addEventListener("click", function () {
+      var name = b.getAttribute("data-act");
+      if (!backupOn && !running) {
+        done.push(name + ", finished");
+        say(name + " ran at once, because nothing else was running.");
+        render(); return;
+      }
+      pending = name;
+      $("offer-text").textContent = "A backup is running. " + name + " can wait in the queue and run by itself right after.";
+      $("offer").hidden = false;
+      $("queue-it").focus();
+      say("The Supervisor is busy. Queue it, or choose Not now.");
+    });
+  });
+  $("queue-it").addEventListener("click", function () {
+    if (!pending) return;
+    waiting.push({ name: pending });
+    say(pending + " is queued in place " + waiting.length + ".");
+    pending = null; $("offer").hidden = true; render();
+  });
+  $("not-now").addEventListener("click", function () { pending = null; $("offer").hidden = true; say("Nothing was queued."); });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () { init(); say("The demo is back at its first state."); render(); });
+
+  init(); render();
+  timer = setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

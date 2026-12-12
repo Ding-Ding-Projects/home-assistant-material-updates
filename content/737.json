@@ -1,0 +1,25 @@
+{
+  "build": 737,
+  "headline": "The Queue page says why each action waits, and the System page names its Queue row",
+  "summary": "Build 737 is a small follow-up to the Queue that build 735 added. Each queued action on Settings > System > Queue shows its Runs after line and its paused reason again; in build 735 those lines were lost. The Queue row on the System page now shows its name and a short description, not only an icon. In the product's online demo, opening the Queue page directly now loads the page instead of leaving a spinner.",
+  "summary_yue": "737 版係跟住 735 版個「隊列」嘅小修正。喺「設定 > 系統 > 隊列」入面，每個排緊隊嘅動作又再顯示「喺邊樣之後先做」同埋暫停嘅原因；735 版嗰陣呢兩行唔見咗。系統頁嘅「隊列」嗰行而家有名同一句簡介，唔再淨係得個圖示。喺產品嘅網上示範入面，直接打開隊列頁會載入成頁，唔會再一路轉圈。",
+  "highlights": [
+    {
+      "id": "queue-reasons",
+      "title": "Queued actions say why they wait, and the Queue row has its name",
+      "areas": ["interface"],
+      "what": "On Settings > System > Queue, every queued action again shows what it runs after and, when it is paused, the reason. In build 735 a doubled text key made both lines disappear, so a waiting action gave no hint of what it was waiting for. The Queue row on the System page now shows its caption and description instead of an icon alone. In the online demo, opening the Queue page first now loads its sample queue rather than a spinner that never ends.",
+      "what_yue": "喺「設定 > 系統 > 隊列」，每個排緊隊嘅動作又會講返佢喺邊樣嘢之後先做，暫停咗嘅話仲會講原因。735 版有條文字鍵重複咗，搞到兩行都唔見，等緊嘅動作完全冇提示佢等緊乜。系統頁入面「隊列」嗰行而家有標題同簡介，唔再淨係得一個圖示。網上示範入面，一開始就直接打開隊列頁，都會載入示範隊列，唔會一路轉圈。",
+      "why": "A queued action that does not say what it waits for looks stuck, and a row with only an icon is hard to find on the System page.",
+      "try": [
+        "Choose Build 735 in the demo and read the queue. The waiting actions have no reason under them, and the System page row shows only an icon.",
+        "Choose Build 737. Each waiting action says what it runs after, the paused one says why, and the System row has its name.",
+        "Press Finish the backup. The action that waited for it starts, and the next one moves up."
+      ],
+      "sha": ["ee7b68973", "c76322e73"],
+      "demo": "demos/737/queue-reasons.html"
+    }
+  ],
+  "other": [],
+  "design": { "name": "Departure board", "name_yue": "翻牌時刻表" }
+}

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: a grow light that follows a crop</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.opts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
+.opt { width: 100%; justify-content: flex-start; text-align: start; border-radius: 16px; color: var(--on); padding: 8px 12px; gap: 12px; }
+.opt[aria-pressed="true"] { background: var(--sc); color: var(--on-sc); border-color: var(--p); }
+.ph { width: 44px; height: 44px; border-radius: 12px; flex: none; display: grid; place-items: center; font-weight: 700; }
+.ot { display: flex; flex-direction: column; min-width: 0; font-weight: 400; }
+.ot b { font-weight: 600; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.facts div { background: var(--sl2); border-radius: 14px; padding: 10px 12px; }
+.facts b { display: block; font-size: 18px; }
+.stage { display: flex; align-items: center; gap: 12px; }
+.stage .ph { width: 64px; height: 64px; font-size: 22px; }
+input[type="range"] { width: 100%; min-height: 48px; accent-color: var(--p); }
+.sw { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="crop-following">
+  <h1>A grow light that follows a crop</h1>
+  <p class="muted">Search the crop picker, choose a crop, then move the days since sowing to see the growth stage, light hours and watering change.</p>
+
+  <section class="card stack" aria-labelledby="pk-h">
+    <h2 id="pk-h" class="small">Crop picker</h2>
+    <label class="field">Search crops<input type="search" id="q" autocomplete="off"></label>
+    <p class="small muted" id="count"></p>
+    <ul class="opts" id="opts" aria-label="Crops"></ul>
+  </section>
+
+  <section class="card stack" aria-labelledby="st-h">
+    <h2 id="st-h" class="small">Grow light helper</h2>
+    <div class="stage"><span class="ph" id="s-ph" aria-hidden="true"></span><div><div class="small muted">Growth stage</div><b id="s-stage"></b></div></div>
+    <label class="field">Days since sowing: <span id="d-val"></span>
+      <input type="range" id="days" min="0" max="30">
+    </label>
+    <div class="facts">
+      <div><span class="small muted">Light today</span><b id="f-light"></b></div>
+      <div><span class="small muted">Water every</span><b id="f-every"></b></div>
+      <div><span class="small muted">Last watered</span><b id="f-last"></b></div>
+      <div><span class="small muted">Next watering</span><b id="f-next"></b></div>
+    </div>
+    <label class="sw"><input type="checkbox" class="switch" id="pump"> A pump or valve waters by itself</label>
+    <div class="row"><button type="button" class="tonal" id="watered">Watered</button></div>
+  </section>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved. Eight crops stand in for the 68, and their days, stages, light hours and watering are made up for the demo.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var CROPS = [
+    { id: "radish", name: "Radish", group: "Root vegetables", type: "Day-neutral", days: 30, flowers: false, tone: ["--errc", "--on-errc"] },
+    { id: "carrot", name: "Carrot", group: "Root vegetables", type: "Day-neutral", days: 75, flowers: false, tone: ["--amberc", "--amber"] },
+    { id: "lettuce", name: "Lettuce", group: "Leafy greens", type: "Long-day", days: 60, flowers: false, tone: ["--greenc", "--green"] },
+    { id: "spinach", name: "Spinach", group: "Leafy greens", type: "Long-day", days: 45, flowers: false, tone: ["--pc", "--on-pc"] },
+    { id: "tomato", name: "Tomato", group: "Fruiting vegetables", type: "Day-neutral", days: 90, flowers: true, tone: ["--errc", "--on-errc"] },
+    { id: "pea", name: "Pea", group: "Legumes", type: "Long-day", days: 65, flowers: true, tone: ["--greenc", "--green"] },
+    { id: "soybean", name: "Soybean", group: "Legumes", type: "Short-day", days: 100, flowers: true, tone: ["--amberc", "--amber"] },
+    { id: "bean", name: "Common bean", group: "Legumes", type: "Short-day", days: 70, flowers: true, tone: ["--sc", "--on-sc"] }
+  ];
+  var crop, day, last;
+  var $ = function (id) { return document.getElementById(id); };
+  var q = $("q"), opts = $("opts"), days = $("days"), pump = $("pump"), live = $("live");
+
+  function stage(c, d) {
+    var f = d / c.days;
+    if (f < 0.1) return { name: "Germination", light: 0, every: 1 };
+    if (f < 0.3) return { name: "Seedling", light: 16, every: 2 };
+    if (c.flowers && f >= 0.6 && f < 0.9) return { name: "Flowering", light: c.type === "Short-day" ? 12 : 14, every: 3 };
+    if (f >= 0.9) return { name: "Ready to harvest", light: 14, every: 4 };
+    return { name: "Growing", light: 14, every: 3 };
+  }
+  function photo(el, c) { el.style.background = "var(" + c.tone[0] + ")"; el.style.color = "var(" + c.tone[1] + ")"; el.textContent = c.name.charAt(0); }
+  function list() {
+    var term = q.value.trim().toLowerCase();
+    opts.innerHTML = "";
+    var shown = CROPS.filter(function (c) { return !term || (c.name + " " + c.group + " " + c.type).toLowerCase().indexOf(term) !== -1; });
+    $("count").textContent = shown.length + (shown.length === 1 ? " crop matches." : " crops match.");
+    shown.forEach(function (c) {
+      var li = document.createElement("li");
+      var b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.setAttribute("aria-pressed", String(c === crop));
+      var ph = document.createElement("span"); ph.className = "ph"; ph.setAttribute("aria-hidden", "true"); photo(ph, c);
+      var t = document.createElement("span"); t.className = "ot";
+      var n = document.createElement("b"); n.textContent = c.name;
+      var s = document.createElement("span"); s.className = "small"; s.textContent = c.group + ", " + c.type + ", " + c.days + " days to the end. Photo: pretend.";
+      t.appendChild(n); t.appendChild(s); b.appendChild(ph); b.appendChild(t);
+      b.addEventListener("click", function () { choose(c); });
+      li.appendChild(b); opts.appendChild(li);
+    });
+    if (!shown.length) { var e = document.createElement("li"); e.className = "muted"; e.textContent = "No crop matches."; opts.appendChild(e); }
+  }
+  function choose(c) {
+    crop = c; day = 0; last = null;
+    days.max = c.days; list(); render();
+    live.textContent = c.name + " chosen and sown today. " + $("s-stage").textContent + ", light off.";
+  }
+  function render() {
+    var st = stage(crop, day);
+    photo($("s-ph"), crop);
+    $("s-stage").textContent = st.name + " (" + crop.name + ")";
+    days.value = day;
+    $("d-val").textContent = day + " of " + crop.days;
+    $("f-light").textContent = st.light ? st.light + " hours" : "Off";
+    $("f-every").textContent = st.every + (st.every === 1 ? " day" : " days");
+    if (pump.checked) {
+      last = day - (day % st.every);
+      $("f-last").textContent = "Day " + last + ", by the pump";
+    } else {
+      $("f-last").textContent = last === null ? "Not yet" : "Day " + last;
+    }
+    var base = last === null ? 0 : last;
+    var next = base + st.every;
+    $("f-next").textContent = next <= day ? "Due now" : "Day " + next;
+    $("watered").hidden = pump.checked;
+  }
+  q.addEventListener("input", list);
+  days.addEventListener("input", function () { day = Number(days.value); render(); });
+  days.addEventListener("change", function () {
+    var st = stage(crop, day);
+    live.textContent = "Day " + day + ": " + st.name + ". Light " + (st.light ? st.light + " hours" : "off") + ", water every " + st.every + " days.";
+  });
+  pump.addEventListener("change", function () { render(); live.textContent = pump.checked ? "The pump waters on each stage's interval." : "Water by hand and press Watered."; });
+  $("watered").addEventListener("click", function () { last = day; render(); live.textContent = "Watered on day " + day + ". " + $("f-next").textContent + " is the next watering."; });
+  function reset() { q.value = ""; pump.checked = false; choose(CROPS[0]); live.textContent = "Radish chosen and sown today. The light stays off while it germinates."; }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

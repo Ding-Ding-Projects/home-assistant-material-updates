@@ -1,0 +1,43 @@
+{
+  "build": 579,
+  "headline": "An on/off switch on phone automation rows, and a visual editor for the tabbed card",
+  "summary": "Build 579 brings two changes to the interface. On a phone, each row of the automations list now has the same on/off switch as the wide table, beside the row menu, so turning an automation on or off no longer means opening that menu. The dashboard card editor also gains a visual editor for the community tabbed card, which until now needed hand-written YAML for every change. The rest of the version records the checked build 576 release and the state of the issue sweep.",
+  "summary_yue": "579 版喺介面度有兩樣改動。用手機睇自動化清單，每一行而家都有同闊版表格一樣嘅開關，擺喺行尾選單隔籬，想開定想熄都唔使再入選單。儀表板嘅卡片編輯器亦多咗一個社群分頁卡（tabbed card）嘅圖形編輯器；以前想改呢張卡，次次都要自己手打 YAML。其餘更改係記錄 576 版出版之後嘅檢查，同埋問題清理嘅進度。",
+  "highlights": [
+    {
+      "id": "automation-switch-on-phones",
+      "title": "Automation rows on phones have their on/off switch",
+      "areas": ["interface"],
+      "what": "On narrow screens the State column of the automations list turned into plain \"Disabled\" text, so turning an automation on or off meant opening the row menu. Phone rows now carry the same switch as the wide table, beside the row menu. The switch has a name that screen readers announce, and it is greyed out while the automation is unavailable.",
+      "what_yue": "以前喺窄身嘅螢幕，自動化清單嘅「狀態」一欄會變成一行「已停用」字，想開或者熄一個自動化，要撳入嗰行嘅選單先得。而家手機上每一行都有同闊版表格一樣嘅開關，就喺行尾選單隔籬。個開關有讀屏軟件讀得出嘅名，自動化唔可用嗰陣會變灰，撳唔到。",
+      "why": "On a phone, switching an automation took a trip through a menu, where the wide table needed one tap.",
+      "try": [
+        "Turn Vacation lights on with the switch on its row. It takes one tap.",
+        "Choose Before build 579 and do the same through the row menu. It takes two taps.",
+        "Garage door alert is unavailable, so its switch stays greyed out."
+      ],
+      "sha": ["ed3a41561"],
+      "demo": "demos/579/automation-switch-on-phones.html"
+    },
+    {
+      "id": "tabbed-card-visual-editor",
+      "title": "A visual editor for the tabbed dashboard card",
+      "areas": ["interface"],
+      "what": "The community tabbed card ships no visual editor of its own, so every change to it meant writing YAML by hand. The card editor now has a built-in visual editor for it. You can add, pick, move, copy, cut and delete the cards in its tabs, each with the full card editor, set each tab's label and icon, and choose which tab shows first. Settings on the card or its tabs that the editor does not know about are kept as they were.",
+      "what_yue": "社群做嘅分頁卡（tabbed card）本身冇圖形編輯器，所以以前想改佢，次次都要自己手打 YAML。而家卡片編輯器內置咗一個分頁卡專用嘅圖形編輯器：每個分頁入面嘅卡都可以加、揀、搬位、複製、剪同刪，每張卡用返完整嘅卡片編輯器；每個分頁嘅名同圖示都改得，仲可以揀邊個分頁最先顯示。編輯器唔識嘅設定，無論喺張卡定係分頁上面，都會原封不動留低。",
+      "why": "Before this, the only way to change a tabbed card was to edit its YAML by hand.",
+      "try": [
+        "Pick tab 2 and change its label and icon. The preview and the saved YAML follow.",
+        "Copy tab 1, press Add tab and paste it, or move a tab left or right.",
+        "Set Tab shown first to 3. The line custom_note: kept stays in the YAML the whole time."
+      ],
+      "sha": ["e1dfe5c80"],
+      "demo": "demos/579/tabbed-card-visual-editor.html"
+    }
+  ],
+  "other": [
+    { "title": "Record the checked build 576 release: every job of its run succeeded and the stable feed offers it", "sha": ["93c90922f"] },
+    { "title": "Record the refreshed issue sweep and release run 576, both marked as unfinished and not yet checked", "sha": ["7e67e8c01"] }
+  ],
+  "design": { "name": "Notebook", "name_yue": "單行簿" }
+}

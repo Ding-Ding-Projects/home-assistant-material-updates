@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: install a Marketplace package from a file</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.drop { border: 2px dashed var(--out); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.drop.over { border-color: var(--p); background: var(--pc); color: var(--on-pc); }
+.files { display: flex; flex-wrap: wrap; gap: 8px; }
+.file { border-radius: 12px; font-family: var(--mono); font-size: 14px; color: var(--on); cursor: grab; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.steps li { display: flex; gap: 10px; align-items: flex-start; padding: 6px 10px; border-radius: 10px; background: var(--sl2); font-size: 14px; }
+.steps li.bad { background: var(--errc); color: var(--on-errc); }
+.steps li b { flex: none; width: 52px; }
+.inst .list > li { flex-wrap: wrap; }
+.inst .grow { flex: 1 1 160px; min-width: 0; }
+.sw48 { min-height: 48px; }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 560px) { .pick { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="package-files">
+  <h1>Install a Marketplace package by dropping its file</h1>
+  <p class="muted">Drag a pretend package file onto the Marketplace area, or choose one and press Install from a package file, then let time pass to see updates.</p>
+
+  <section class="card stack" aria-labelledby="mk-h">
+    <h2 id="mk-h" class="small">Marketplace</h2>
+    <div class="drop" id="drop">
+      <p><strong>Drop a package anywhere here.</strong> Files end in .hapkg.</p>
+      <div class="files" role="group" aria-label="Pretend package files in your downloads">
+        <button type="button" class="file" draggable="true" data-pkg="porch">porch-lights.hapkg</button>
+        <button type="button" class="file" draggable="true" data-pkg="chime">doorbell-chime.hapkg</button>
+        <button type="button" class="file" draggable="true" data-pkg="clock">hall-clock.hapkg</button>
+        <button type="button" class="file" draggable="true" data-pkg="garden">garden-sensors.hapkg</button>
+        <button type="button" class="file" draggable="true" data-pkg="blinds">window-blinds.hapkg</button>
+      </div>
+      <p class="small muted">Pressing a file chooses it below, for keyboard use.</p>
+    </div>
+    <div class="pick">
+      <label class="field">Package file
+        <select id="choose">
+          <option value="porch">porch-lights.hapkg</option>
+          <option value="chime">doorbell-chime.hapkg</option>
+          <option value="clock">hall-clock.hapkg</option>
+          <option value="garden">garden-sensors.hapkg</option>
+          <option value="blinds">window-blinds.hapkg</option>
+        </select>
+      </label>
+      <button type="button" class="filled" id="install">Install from a package file</button>
+    </div>
+    <h3 class="small">Checks for the last package</h3>
+    <ol class="steps" id="steps"><li>No package checked yet.</li></ol>
+  </section>
+
+  <section class="card stack inst" aria-labelledby="in-h">
+    <h2 id="in-h" class="small">Installed tab: Installed from a file</h2>
+    <label class="row sw48"><input type="checkbox" class="switch" id="auto"> Update automatically</label>
+    <ul class="list" id="installed"></ul>
+    <div class="row"><button type="button" class="tonal" id="tick">Six hours pass</button><span class="small muted" id="clock">Index read 0 times.</span></div>
+  </section>
+
+  <p class="note" id="live" aria-live="polite">Nothing installed yet.</p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  // Pretend packages. "files" is how many files are listed with a checksum; "badFile" names one that does not match.
+  var PKGS = {
+    porch: { title: "Porch lights", version: "1.2.0", domain: "porch_lights", files: 6, secure: true },
+    chime: { title: "Doorbell chime", version: "1.0.0", domain: "doorbell_chime", files: 4, secure: true },
+    clock: { title: "Hall clock", version: "1.5.0", domain: "hall_clock", files: 3, secure: true },
+    garden: { title: "Garden sensors", version: "2.0.1", domain: "garden_sensors", files: 9, secure: true, badFile: "sensor.py" },
+    blinds: { title: "Window blinds", version: "0.9.0", domain: "window_blinds", files: 5, secure: false }
+  };
+  // What each package's index offers at each six-hour read.
+  var OFFERS = {
+    porch: [{ version: "1.3.0", domain: "porch_lights" }, { version: "1.4.0", domain: "porch_lights", badFile: "light.py" }],
+    chime: [{ version: "1.1.0", domain: "chime_plus" }],
+    clock: [{ version: "1.4.0", domain: "hall_clock" }]
+  };
+  var installed, reads;
+  var drop = document.getElementById("drop");
+  var choose = document.getElementById("choose");
+  var steps = document.getElementById("steps");
+  var list = document.getElementById("installed");
+  var auto = document.getElementById("auto");
+  var live = document.getElementById("live");
+  var clock = document.getElementById("clock");
+
+  function cmp(a, b) {
+    var x = a.split(".").map(Number), y = b.split(".").map(Number);
+    for (var i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] - y[i]; }
+    return 0;
+  }
+  function showSteps(rows) {
+    steps.innerHTML = "";
+    rows.forEach(function (r) {
+      var li = document.createElement("li");
+      if (!r[0]) li.className = "bad";
+      var b = document.createElement("b"); b.textContent = r[0] ? "Pass" : "Stop";
+      var s = document.createElement("span"); s.textContent = r[1];
+      li.appendChild(b); li.appendChild(s); steps.appendChild(li);
+    });
+  }
+  function install(key) {
+    var p = PKGS[key];
+    var rows = [[true, "Read hapkg.json: " + p.title + ", version " + p.version + "."]];
+    if (!p.secure) {
+      rows.push([false, "The update address is not a secure address. Nothing was placed."]);
+      showSteps(rows); live.textContent = p.title + " was refused: its update address is not secure."; return;
+    }
+    rows.push([true, "Update address is secure."]);
+    if (p.badFile) {
+      rows.push([false, "Browser check: the SHA-256 of " + p.badFile + " does not match. Nothing was placed."]);
+      showSteps(rows); live.textContent = p.title + " was refused: one file does not match its checksum."; return;
+    }
+    rows.push([true, "Browser check: SHA-256 matches for all " + p.files + " files."]);
+    rows.push([true, "Server check: SHA-256 matches for all " + p.files + " files."]);
+    if (installed[key]) {
+      rows.push([true, "Already installed as version " + installed[key].version + ". Nothing changed."]);
+      showSteps(rows); live.textContent = p.title + " is already installed."; return;
+    }
+    rows.push([true, "Placed. " + p.title + " " + p.version + " is installed."]);
+    showSteps(rows);
+    installed[key] = { version: p.version, domain: p.domain, state: "Up to date", offer: null };
+    live.textContent = p.title + " " + p.version + " installed from a file.";
+    render();
+  }
+  function applyOffer(key) {
+    var item = installed[key], o = item.offer, t = PKGS[key].title;
+    item.offer = null;
+    if (o.badFile) { item.state = "Update to " + o.version + " failed a file check. Kept " + item.version + "."; return t + ": update failed, old version kept."; }
+    item.version = o.version; item.state = "Updated to " + o.version + ".";
+    return t + " updated to " + o.version + ".";
+  }
+  function tick() {
+    reads += 1;
+    var msgs = [];
+    Object.keys(installed).forEach(function (key) {
+      var item = installed[key], t = PKGS[key].title;
+      var o = (OFFERS[key] || [])[(item.reads = (item.reads || 0) + 1) - 1];
+      if (!o) {
+        if (item.offer && auto.checked) msgs.push(applyOffer(key));
+        else if (!item.offer && item.state.indexOf("Update") !== 0) item.state = "Up to date";
+        return;
+      }
+      if (cmp(o.version, item.version) <= 0) { item.state = "Index offers " + o.version + ". No downgrade, stays on " + item.version + "."; msgs.push(t + ": older version ignored."); return; }
+      if (o.domain !== item.domain) { item.state = "Index offers " + o.version + " under another domain. Refused, stays on " + item.version + "."; msgs.push(t + ": domain swap refused."); return; }
+      item.offer = o;
+      if (auto.checked) msgs.push(applyOffer(key));
+      else { item.state = "Update available: " + o.version + "."; msgs.push(t + ": update " + o.version + " available."); }
+    });
+    clock.textContent = "Index read " + reads + (reads === 1 ? " time." : " times.");
+    live.textContent = msgs.length ? msgs.join(" ") : (Object.keys(installed).length ? "Six hours passed. No newer versions." : "Six hours passed. Nothing is installed from a file yet.");
+    render();
+  }
+  function render() {
+    list.innerHTML = "";
+    var keys = Object.keys(installed);
+    if (!keys.length) { var e = document.createElement("li"); e.textContent = "No packages installed from a file."; list.appendChild(e); return; }
+    keys.forEach(function (key) {
+      var item = installed[key];
+      var li = document.createElement("li");
+      var g = document.createElement("div"); g.className = "grow";
+      var n = document.createElement("strong"); n.textContent = PKGS[key].title + " " + item.version;
+      var s = document.createElement("div"); s.className = "small muted"; s.textContent = item.state;
+      g.appendChild(n); g.appendChild(s); li.appendChild(g);
+      if (item.offer) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "tonal";
+        b.textContent = "Install " + item.offer.version;
+        b.addEventListener("click", function () { live.textContent = applyOffer(key); render(); });
+        li.appendChild(b);
+      }
+      list.appendChild(li);
+    });
+  }
+
+  document.querySelectorAll(".file").forEach(function (f) {
+    f.addEventListener("dragstart", function (ev) { ev.dataTransfer.setData("text/plain", f.dataset.pkg); ev.dataTransfer.effectAllowed = "copy"; });
+    f.addEventListener("click", function () { choose.value = f.dataset.pkg; choose.focus(); live.textContent = f.textContent + " chosen. Press Install from a package file."; });
+  });
+  drop.addEventListener("dragover", function (ev) { ev.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+  drop.addEventListener("drop", function (ev) {
+    ev.preventDefault(); drop.classList.remove("over");
+    var key = ev.dataTransfer.getData("text/plain");
+    if (PKGS[key]) { choose.value = key; install(key); }
+  });
+  document.getElementById("install").addEventListener("click", function () { install(choose.value); });
+  document.getElementById("tick").addEventListener("click", tick);
+  auto.addEventListener("change", function () { live.textContent = auto.checked ? "Update automatically is on." : "Update automatically is off."; });
+  function reset() {
+    installed = {}; reads = 0;
+    auto.checked = false; choose.value = "porch";
+    steps.innerHTML = "<li>No package checked yet.</li>";
+    clock.textContent = "Index read 0 times.";
+    live.textContent = "Nothing installed yet.";
+    render();
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

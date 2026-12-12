@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: grow light alerts, soil moisture and running cost</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.facts div { background: var(--sl2); border-radius: 14px; padding: 10px 12px; }
+.facts b { display: block; font-size: 18px; }
+.sw { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+input[type="range"] { width: 100%; min-height: 48px; accent-color: var(--p); }
+.alerts { max-height: 260px; overflow: auto; }
+.alerts li { font-size: 14px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="grow-light-alerts">
+  <h1>Grow light alerts, soil moisture and running cost</h1>
+  <p class="muted">Move a pretend radish crop forward one day at a time and watch which alerts arrive, when it is watered and what the light costs.</p>
+
+  <section class="card stack" aria-label="Radish on the home shelf">
+    <div class="facts">
+      <div><span class="small muted">Day since sowing</span><b id="f-day"></b></div>
+      <div><span class="small muted">Growth stage</span><b id="f-stage"></b></div>
+      <div><span class="small muted">Next watering</span><b id="f-water"></b></div>
+      <div><span class="small muted">Next sowing</span><b id="f-sow"></b></div>
+      <div><span class="small muted">Light energy</span><b id="f-kwh"></b></div>
+      <div><span class="small muted">Light cost</span><b id="f-cost"></b></div>
+    </div>
+    <div class="row">
+      <button type="button" class="filled" id="next">Next day</button>
+      <button type="button" class="tonal" id="watered">Watered</button>
+      <button type="button" id="sown">Sown again</button>
+    </div>
+  </section>
+
+  <section class="card stack" aria-label="Sensors and settings">
+    <label class="field">Soil moisture: <span id="m-val"></span>
+      <input type="range" id="moist" min="0" max="100" step="5">
+    </label>
+    <div class="two">
+      <label class="sw"><input type="checkbox" class="switch" id="use-soil"> Use the soil moisture sensor</label>
+      <label class="sw"><input type="checkbox" class="switch" id="pump"> A pump waters by itself</label>
+      <label class="field">Light rated watts<input type="number" id="watts" min="1" max="500"></label>
+      <label class="field">Price per kWh<input type="number" id="price" min="0" max="5" step="0.01"></label>
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="al-h">
+    <h2 id="al-h" class="small">Alerts</h2>
+    <ul class="list alerts" id="alerts"></ul>
+  </section>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved. The stage lengths, watering interval, dryness level and light hours are made up for the demo.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var STAGES = [[0, "Germination", 0], [4, "Seedling", 16], [10, "Growing", 14], [22, "Harvest", 14]];
+  var EVERY = 3, DRY = 30, NEXT_SOW = 18;
+  var s;
+  var $ = function (id) { return document.getElementById(id); };
+  var moist = $("moist"), useSoil = $("use-soil"), pump = $("pump"), watts = $("watts"), price = $("price");
+
+  function stageOf(day) { var st = STAGES[0]; STAGES.forEach(function (x) { if (day >= x[0]) st = x; }); return st; }
+  function alert(text) { s.alerts.unshift("Day " + s.day + ": " + text); }
+  function water(how) {
+    s.moisture = 80; s.lastWatered = s.day; s.due = s.day + EVERY;
+    alert(how === "pump" ? "Pump run. The pot was watered." : "Marked as watered by hand.");
+  }
+  function nextDay() {
+    s.day += 1;
+    s.moisture = Math.max(0, s.moisture - 15);
+    var st = stageOf(s.day), msgs = [];
+    if (st[1] !== s.stage) {
+      s.stage = st[1];
+      alert(st[1] === "Harvest" ? "Harvest time for the radish." : "New growth stage: " + st[1] + ".");
+      msgs.push(s.stage === "Harvest" ? "Harvest time." : "New stage: " + s.stage + ".");
+    }
+    s.kwh += Number(watts.value || 0) * st[2] / 1000;
+    if (s.day === NEXT_SOW) { alert("Time to sow the next batch."); msgs.push("Sow the next batch."); }
+    var dry = s.moisture < DRY;
+    if (useSoil.checked && dry) {
+      if (pump.checked) { water("pump"); msgs.push("Soil dried out, so the pump watered at once."); }
+      else { alert("Dry soil. Water the pot."); msgs.push("Dry soil."); }
+    } else if (s.day >= s.due) {
+      if (useSoil.checked && !dry) {
+        s.due = s.day + 1;
+        alert("Watering put off: the soil is still wet.");
+        msgs.push("Watering put off, the soil is still wet.");
+      } else if (pump.checked) { water("pump"); msgs.push("Watering due, the pump ran."); }
+      else { alert("Watering due."); msgs.push("Watering due."); }
+    }
+    live.textContent = "Day " + s.day + ". " + (msgs.join(" ") || "No alerts today.");
+    render();
+  }
+  function render() {
+    $("f-day").textContent = s.day;
+    $("f-stage").textContent = s.stage;
+    $("f-water").textContent = s.day >= s.due ? "Now" : "Day " + s.due;
+    $("f-sow").textContent = s.day >= NEXT_SOW ? "Now" : "Day " + NEXT_SOW;
+    $("f-kwh").textContent = s.kwh.toFixed(2) + " kWh";
+    $("f-cost").textContent = (s.kwh * Number(price.value || 0)).toFixed(2);
+    moist.value = s.moisture;
+    $("m-val").textContent = s.moisture + " percent" + (s.moisture < DRY ? ", dry" : ", wet");
+    var ul = $("alerts"); ul.innerHTML = "";
+    if (!s.alerts.length) { var e = document.createElement("li"); e.textContent = "No alerts yet."; ul.appendChild(e); }
+    s.alerts.forEach(function (a) { var li = document.createElement("li"); li.textContent = a; ul.appendChild(li); });
+  }
+  var live = $("live");
+  $("next").addEventListener("click", nextDay);
+  $("watered").addEventListener("click", function () { water("hand"); live.textContent = "Marked as watered. Next watering on day " + s.due + "."; render(); });
+  $("sown").addEventListener("click", function () {
+    s.day = 0; s.stage = "Germination"; s.due = EVERY; s.alerts.unshift("Sown again. A new batch starts at day 0.");
+    live.textContent = "Sown again. The days start over."; render();
+  });
+  moist.addEventListener("input", function () { s.moisture = Number(moist.value); render(); });
+  moist.addEventListener("change", function () { live.textContent = "Soil moisture set to " + s.moisture + " percent."; });
+  [watts, price].forEach(function (el) { el.addEventListener("input", render); });
+  useSoil.addEventListener("change", function () { live.textContent = useSoil.checked ? "The soil sensor now decides when to water." : "Watering follows the stage interval only."; });
+  pump.addEventListener("change", function () { live.textContent = pump.checked ? "The pump waters by itself." : "You water by hand and press Watered."; });
+  function reset() {
+    s = { day: 0, stage: "Germination", moisture: 70, due: EVERY, lastWatered: null, kwh: 0, alerts: [] };
+    useSoil.checked = true; pump.checked = false; watts.value = 20; price.value = 0.2;
+    live.textContent = "Day 0. The radish was sown today, so the light is off while it germinates.";
+    render();
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the full tabbed card editor</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 760px) { .ed { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+fieldset { border: 1px solid var(--outv); border-radius: 16px; padding: 12px 14px 14px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+legend { padding: 0 6px; font-weight: 500; }
+.swrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; }
+.swrow span { min-width: 0; }
+.tabchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabchips .chip { gap: 6px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools button { flex: 1 1 130px; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 16px; background: var(--sl2); }
+.picker p { flex-basis: 100%; }
+.picker button { flex: 1 1 140px; }
+.glyph { font-size: 18px; line-height: 1; }
+.pv { position: relative; display: flex; overflow-x: auto; border-bottom: 1px solid var(--outv); }
+.pv button { border: 0; border-radius: 0; min-height: 48px; color: var(--onv); font-weight: 500; padding: 0 20px; flex: 1 0 auto; gap: 6px; }
+.pv button.compact { flex: 0 0 auto; padding: 0 10px; }
+.pv button.stacked { flex-direction: column; gap: 2px; padding-top: 6px; padding-bottom: 6px; }
+.pv button[aria-pressed="true"] { color: var(--sel, var(--p)); }
+.pv .lab { white-space: nowrap; }
+.ind { position: absolute; bottom: 0; height: 3px; background: var(--p); transition: left .25s, width .25s; }
+.ind.fade { transition: opacity .3s; }
+.ind.hide { opacity: 0; }
+.pv-body { padding: 14px 4px 2px; color: var(--onv); }
+pre.yaml { margin: 0; padding: 12px; border-radius: 12px; background: var(--sl2); font-family: var(--mono); font-size: 13px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="tabbed-card-full-editor">
+  <h1>The full tabbed card editor</h1>
+  <p class="muted">Change the whole card and each tab of a pretend tabbed card, try the preview tabs, and read the YAML that would be saved.</p>
+
+  <div class="ed">
+    <section class="card stack" aria-labelledby="ed-h">
+      <h2 id="ed-h" class="small">Tabbed card configuration</h2>
+
+      <fieldset>
+        <legend>All tabs</legend>
+        <label class="field" for="first">Tab shown first<select id="first"></select></label>
+        <label class="field" for="allicon">Icon for every tab<select id="allicon" data-icons></select></label>
+        <label class="swrow" for="f-stacked"><span>Icon above label</span><input type="checkbox" class="switch" role="switch" id="f-stacked" data-flag="stacked"></label>
+        <label class="swrow" for="f-minWidth"><span>Compact tabs</span><input type="checkbox" class="switch" role="switch" id="f-minWidth" data-flag="minWidth"></label>
+        <label class="swrow" for="f-isMinWidthIndicator"><span>Indicator only under the label</span><input type="checkbox" class="switch" role="switch" id="f-isMinWidthIndicator" data-flag="isMinWidthIndicator"></label>
+        <label class="swrow" for="f-isFadingIndicator"><span>Fade the indicator instead of sliding</span><input type="checkbox" class="switch" role="switch" id="f-isFadingIndicator" data-flag="isFadingIndicator"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Colors and size for all tabs</legend>
+        <label class="field" for="all-color">Selected tab color<input type="text" id="all-color" autocomplete="off" placeholder="#ff9800" data-style="--mdc-theme-primary" data-scope="all"></label>
+        <label class="field" for="all-height">Tab height<input type="text" id="all-height" autocomplete="off" placeholder="48px" data-style="--mdc-tab-height" data-scope="all"></label>
+      </fieldset>
+
+      <div class="tabchips" role="group" aria-label="Tabs of the card" id="chips"></div>
+      <div class="picker" id="picker" hidden></div>
+
+      <fieldset id="tabset">
+        <legend id="tab-legend">This tab</legend>
+        <label class="field" for="label">Tab label<input type="text" id="label" autocomplete="off"></label>
+        <label class="field" for="tabicon">Tab icon<select id="tabicon" data-icons></select></label>
+        <fieldset>
+          <legend>This tab's look</legend>
+          <label class="field" for="t-stacked">Icon above label<select id="t-stacked" data-tflag="stacked"></select></label>
+          <label class="field" for="t-minWidth">Compact tabs<select id="t-minWidth" data-tflag="minWidth"></select></label>
+          <label class="field" for="t-isMinWidthIndicator">Indicator only under the label<select id="t-isMinWidthIndicator" data-tflag="isMinWidthIndicator"></select></label>
+          <label class="field" for="t-isFadingIndicator">Fade the indicator instead of sliding<select id="t-isFadingIndicator" data-tflag="isFadingIndicator"></select></label>
+        </fieldset>
+        <label class="field" for="tab-color">Selected tab color for this tab<input type="text" id="tab-color" autocomplete="off" placeholder="#ff9800" data-style="--mdc-theme-primary" data-scope="tab"></label>
+        <div class="tools" role="group" aria-label="Change this tab">
+          <button type="button" id="left">Move left</button>
+          <button type="button" id="right">Move right</button>
+          <button type="button" id="dup">Duplicate tab</button>
+          <button type="button" id="copy">Copy</button>
+          <button type="button" id="cut">Cut</button>
+          <button type="button" id="del">Delete tab</button>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="stack" aria-labelledby="pv-h">
+      <h2 id="pv-h" class="small">Preview of the card</h2>
+      <div class="card small-r">
+        <div class="pv" id="pv" role="group" aria-label="Tabs in the preview"></div>
+        <p class="pv-body" id="pv-body"></p>
+      </div>
+      <h2 class="small">Saved YAML</h2>
+      <pre class="yaml" id="yaml"></pre>
+    </section>
+  </div>
+
+  <div class="note" aria-live="polite" id="out">The editor is open. The Living room tab is chosen.</div>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var ICONS = [
+    ["mdi:sofa", "Sofa", "▭"],
+    ["mdi:silverware-fork-knife", "Fork and knife", "⑂"],
+    ["mdi:weather-partly-cloudy", "Partly cloudy", "☁"],
+    ["mdi:lightbulb", "Light bulb", "✦"],
+    ["mdi:home", "Home", "⌂"]
+  ];
+  var CARDS = { "entities": "Entities", "light": "Light", "weather-forecast": "Weather forecast" };
+  var FLAGS = { stacked: "Icon above label", minWidth: "Compact tabs", isMinWidthIndicator: "Indicator only under the label", isFadingIndicator: "Fade the indicator instead of sliding" };
+  var $ = function (id) { return document.getElementById(id); };
+  var out = $("out");
+  var cfg, sel, clip, picking, pvActive;
+
+  function start() {
+    return {
+      type: "custom:tabbed-card",
+      options: { defaultTabIndex: 0 },
+      attributes: {},
+      styles: {},
+      tabs: [
+        { card: { type: "entities", title: "Living room lights" }, attributes: { label: "Living room", icon: "mdi:sofa" } },
+        { card: { type: "light", entity: "light.kitchen" }, attributes: { label: "Kitchen", icon: "mdi:silverware-fork-knife" } },
+        { card: { type: "weather-forecast", entity: "weather.home" }, attributes: { label: "Weather", icon: "mdi:weather-partly-cloudy" }, my_flag: "kept" }
+      ],
+      custom_note: "kept"
+    };
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function glyph(icon) { for (var k = 0; k < ICONS.length; k++) if (ICONS[k][0] === icon) return ICONS[k][2]; return ""; }
+  function isEmpty(x) { return x === undefined || x === "" || (x && typeof x === "object" && !Array.isArray(x) && Object.keys(x).length === 0); }
+  function setKey(obj, key, val) { if (isEmpty(val)) delete obj[key]; else obj[key] = val; }
+  function tidy(owner, key) { if (owner[key] && isEmpty(owner[key])) delete owner[key]; }
+  function labelOf(t, k) { return (t.attributes && t.attributes.label) || ("Tab " + (k + 1)); }
+
+  document.querySelectorAll("select[data-icons]").forEach(function (s) {
+    var o = document.createElement("option"); o.value = ""; o.textContent = "No icon"; s.appendChild(o);
+    ICONS.forEach(function (i) { var p = document.createElement("option"); p.value = i[0]; p.textContent = i[1] + " (" + i[0] + ")"; s.appendChild(p); });
+  });
+  document.querySelectorAll("select[data-tflag]").forEach(function (s) {
+    [["", "Same as all tabs"], ["on", "On"], ["off", "Off"]].forEach(function (v) { var o = document.createElement("option"); o.value = v[0]; o.textContent = v[1]; s.appendChild(o); });
+  });
+
+  function yaml(v, ind) {
+    ind = ind || "";
+    if (Array.isArray(v)) return v.map(function (item) { return ind + "- " + yaml(item, ind + "  ").replace(/^\s+/, ""); }).join("\n");
+    if (v && typeof v === "object") {
+      return Object.keys(v).filter(function (k) { return !isEmpty(v[k]); }).map(function (k) {
+        var x = v[k];
+        var key = /^[\w]+$/.test(k) ? k : '"' + k + '"';
+        if (Array.isArray(x) && x.length === 0) return ind + key + ": []";
+        if (x && typeof x === "object") return ind + key + ":\n" + yaml(x, ind + "  ");
+        var val = typeof x === "string" && /^[#\d]/.test(x) ? '"' + x + '"' : String(x);
+        return ind + key + ": " + val;
+      }).join("\n");
+    }
+    return ind + String(v);
+  }
+
+  function flagFor(t, f) {
+    var a = t.attributes || {};
+    if (typeof a[f] === "boolean") return a[f];
+    return !!(cfg.attributes && cfg.attributes[f]);
+  }
+  function styleFor(t, prop) {
+    var s = (t.styles && t.styles[prop]) || (cfg.styles && cfg.styles[prop]) || "";
+    return s;
+  }
+
+  function renderChips(focusId) {
+    var chips = $("chips");
+    chips.textContent = "";
+    cfg.tabs.forEach(function (t, k) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.id = "chip-" + k;
+      b.setAttribute("aria-pressed", String(k === sel));
+      var a = t.attributes || {};
+      var ic = a.icon || (cfg.attributes && cfg.attributes.icon);
+      if (ic) { var g = document.createElement("span"); g.className = "glyph"; g.setAttribute("aria-hidden", "true"); g.textContent = glyph(ic); b.appendChild(g); }
+      var s = document.createElement("span"); s.textContent = labelOf(t, k); b.appendChild(s);
+      b.addEventListener("click", function () { sel = k; picking = false; out.textContent = labelOf(t, k) + " is chosen."; render("chip-" + k); });
+      chips.appendChild(b);
+    });
+    var add = document.createElement("button");
+    add.type = "button"; add.className = "chip"; add.id = "add"; add.textContent = "+ Add tab";
+    add.setAttribute("aria-expanded", String(!!picking));
+    add.addEventListener("click", function () { picking = !picking; out.textContent = picking ? "Pick the card for the new tab." : "Adding a tab was cancelled."; render(picking ? "pick-entities" : "add"); });
+    chips.appendChild(add);
+
+    var pk = $("picker");
+    pk.hidden = !picking;
+    pk.textContent = "";
+    if (picking) {
+      var p = document.createElement("p"); p.className = "small"; p.textContent = "Pick the card for the new tab."; pk.appendChild(p);
+      Object.keys(CARDS).forEach(function (type) {
+        var b = document.createElement("button"); b.type = "button"; b.id = "pick-" + type; b.textContent = CARDS[type];
+        b.addEventListener("click", function () { addTab({ card: { type: type } }); });
+        pk.appendChild(b);
+      });
+      if (clip) {
+        var pb = document.createElement("button"); pb.type = "button"; pb.className = "tonal"; pb.textContent = "Paste the copied tab";
+        pb.addEventListener("click", function () { addTab(clone(clip)); });
+        pk.appendChild(pb);
+      }
+    }
+  }
+
+  function renderPreview() {
+    var pv = $("pv");
+    pv.textContent = "";
+    var all = cfg.styles || {};
+    cfg.tabs.forEach(function (t, k) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(k === pvActive));
+      if (flagFor(t, "stacked")) b.classList.add("stacked");
+      if (flagFor(t, "minWidth")) b.classList.add("compact");
+      var color = styleFor(t, "--mdc-theme-primary");
+      if (color && CSS.supports("color", color)) b.style.setProperty("--sel", color);
+      var h = all["--mdc-tab-height"];
+      if (h && CSS.supports("height", h)) b.style.height = h;
+      var a = t.attributes || {};
+      var ic = a.icon || (cfg.attributes && cfg.attributes.icon);
+      if (ic) { var g = document.createElement("span"); g.className = "glyph"; g.setAttribute("aria-hidden", "true"); g.textContent = glyph(ic); b.appendChild(g); }
+      var s = document.createElement("span"); s.className = "lab"; s.textContent = labelOf(t, k); b.appendChild(s);
+      b.addEventListener("click", function () { var was = pvActive; pvActive = k; out.textContent = "The preview shows " + labelOf(t, k) + "."; renderPreview(was); pv.children[k].focus(); });
+      pv.appendChild(b);
+    });
+    var ind = document.createElement("span");
+    ind.className = "ind";
+    ind.setAttribute("aria-hidden", "true");
+    pv.appendChild(ind);
+    placeIndicator(arguments[0]);
+    var t = cfg.tabs[pvActive];
+    $("pv-body").textContent = t ? "Showing the " + CARDS[t.card.type] + " card of " + labelOf(t, pvActive) + "." : "This card has no tabs yet.";
+  }
+
+  function placeIndicator(from) {
+    var pv = $("pv");
+    var ind = pv.querySelector(".ind");
+    var t = cfg.tabs[pvActive];
+    if (!t) { ind.style.display = "none"; return; }
+    var btn = pv.children[pvActive];
+    var target = flagFor(t, "isMinWidthIndicator") ? btn.querySelector(".lab") : btn;
+    var color = styleFor(t, "--mdc-theme-primary");
+    ind.style.background = color && CSS.supports("color", color) ? color : "";
+    var fade = flagFor(t, "isFadingIndicator");
+    var prevBtn = typeof from === "number" ? pv.children[from] : null;
+    if (prevBtn && !fade) {
+      var pr = prevBtn.getBoundingClientRect();
+      ind.style.left = (pr.left - pv.getBoundingClientRect().left + pv.scrollLeft) + "px"; ind.style.width = pr.width + "px";
+      void ind.offsetWidth;
+    }
+    ind.className = "ind" + (fade ? " fade hide" : "");
+    var r = target.getBoundingClientRect();
+    ind.style.left = (r.left - pv.getBoundingClientRect().left + pv.scrollLeft) + "px";
+    ind.style.width = r.width + "px";
+    if (fade) { void ind.offsetWidth; ind.classList.remove("hide"); }
+  }
+
+  function renderForm() {
+    var first = $("first");
+    first.textContent = "";
+    cfg.tabs.forEach(function (t, k) { var o = document.createElement("option"); o.value = String(k); o.textContent = labelOf(t, k); first.appendChild(o); });
+    var di = cfg.options && typeof cfg.options.defaultTabIndex === "number" ? cfg.options.defaultTabIndex : 0;
+    first.value = String(di);
+    first.disabled = cfg.tabs.length === 0;
+    var ca = cfg.attributes || {};
+    $("allicon").value = ca.icon || "";
+    Object.keys(FLAGS).forEach(function (f) { $("f-" + f).checked = !!ca[f]; });
+    var cs = cfg.styles || {};
+    if (document.activeElement !== $("all-color")) $("all-color").value = cs["--mdc-theme-primary"] || "";
+    if (document.activeElement !== $("all-height")) $("all-height").value = cs["--mdc-tab-height"] || "";
+
+    var t = cfg.tabs[sel];
+    $("tabset").disabled = !t;
+    $("tab-legend").textContent = t ? "This tab: " + labelOf(t, sel) : "No tab chosen";
+    var a = (t && t.attributes) || {};
+    if (document.activeElement !== $("label")) $("label").value = a.label || "";
+    $("tabicon").value = a.icon || "";
+    Object.keys(FLAGS).forEach(function (f) { $("t-" + f).value = typeof a[f] === "boolean" ? (a[f] ? "on" : "off") : ""; });
+    if (document.activeElement !== $("tab-color")) $("tab-color").value = (t && t.styles && t.styles["--mdc-theme-primary"]) || "";
+    var n = cfg.tabs.length;
+    $("left").disabled = !t || sel === 0;
+    $("right").disabled = !t || sel >= n - 1;
+  }
+
+  function render(focusId) {
+    if (pvActive > cfg.tabs.length - 1) pvActive = Math.max(0, cfg.tabs.length - 1);
+    renderChips();
+    renderForm();
+    renderPreview();
+    $("yaml").textContent = yaml(cfg);
+    if (focusId && $(focusId) && !$(focusId).disabled) $(focusId).focus();
+  }
+
+  function addTab(tab) {
+    tab.attributes = tab.attributes || {};
+    if (!tab.attributes.label) tab.attributes.label = "Tab " + (cfg.tabs.length + 1);
+    cfg.tabs.push(tab);
+    sel = cfg.tabs.length - 1;
+    picking = false;
+    out.textContent = "Added " + tab.attributes.label + " with a " + CARDS[tab.card.type] + " card.";
+    render("label");
+  }
+  function fixFirst() {
+    if (cfg.options && cfg.options.defaultTabIndex > cfg.tabs.length - 1) cfg.options.defaultTabIndex = Math.max(0, cfg.tabs.length - 1);
+  }
+  function removeSel(word) {
+    var t = cfg.tabs.splice(sel, 1)[0];
+    if (sel > cfg.tabs.length - 1) sel = Math.max(0, cfg.tabs.length - 1);
+    fixFirst();
+    out.textContent = labelOf(t, 0) + " was " + word + ". " + cfg.tabs.length + " tabs left.";
+    render("add");
+  }
+
+  $("first").addEventListener("change", function () {
+    cfg.options = cfg.options || {};
+    cfg.options.defaultTabIndex = Number($("first").value);
+    out.textContent = "The card now opens on " + labelOf(cfg.tabs[cfg.options.defaultTabIndex], cfg.options.defaultTabIndex) + ".";
+    pvActive = cfg.options.defaultTabIndex;
+    render();
+  });
+  $("allicon").addEventListener("change", function () {
+    cfg.attributes = cfg.attributes || {};
+    setKey(cfg.attributes, "icon", $("allicon").value); tidy(cfg, "attributes");
+    out.textContent = $("allicon").value ? "Every tab without its own icon now shows " + $("allicon").value + "." : "The icon for every tab was removed.";
+    render();
+  });
+  Object.keys(FLAGS).forEach(function (f) {
+    $("f-" + f).addEventListener("change", function () {
+      cfg.attributes = cfg.attributes || {};
+      setKey(cfg.attributes, f, $("f-" + f).checked ? true : undefined); tidy(cfg, "attributes");
+      out.textContent = FLAGS[f] + " is " + ($("f-" + f).checked ? "on" : "off") + " for all tabs.";
+      render();
+    });
+    $("t-" + f).addEventListener("change", function () {
+      var t = cfg.tabs[sel]; t.attributes = t.attributes || {};
+      var v = $("t-" + f).value;
+      setKey(t.attributes, f, v === "" ? undefined : v === "on");
+      out.textContent = FLAGS[f] + " for " + labelOf(t, sel) + ": " + (v === "" ? "same as all tabs" : v) + ".";
+      render();
+    });
+  });
+  document.querySelectorAll("input[data-style]").forEach(function (inp) {
+    inp.addEventListener("input", function () {
+      var prop = inp.getAttribute("data-style");
+      var v = inp.value.trim();
+      if (inp.getAttribute("data-scope") === "all") {
+        cfg.styles = cfg.styles || {};
+        setKey(cfg.styles, prop, v || undefined); tidy(cfg, "styles");
+        out.textContent = v ? "All tabs: " + prop + " is " + v + "." : "That style is empty, so it leaves the YAML.";
+      } else {
+        var t = cfg.tabs[sel]; t.styles = t.styles || {};
+        setKey(t.styles, prop, v || undefined); tidy(t, "styles");
+        out.textContent = v ? labelOf(t, sel) + ": " + prop + " is " + v + "." : "That style is empty, so it leaves the YAML.";
+      }
+      render();
+    });
+  });
+  $("label").addEventListener("input", function () {
+    var t = cfg.tabs[sel]; t.attributes = t.attributes || {};
+    var v = $("label").value.trim();
+    setKey(t.attributes, "label", v || undefined);
+    out.textContent = v ? "The tab is now called " + v + "." : "The tab has no label, so its label leaves the YAML.";
+    render();
+  });
+  $("tabicon").addEventListener("change", function () {
+    var t = cfg.tabs[sel]; t.attributes = t.attributes || {};
+    setKey(t.attributes, "icon", $("tabicon").value || undefined);
+    out.textContent = $("tabicon").value ? labelOf(t, sel) + " now uses " + $("tabicon").value + "." : labelOf(t, sel) + " has no icon of its own.";
+    render();
+  });
+  function move(d) {
+    var t = cfg.tabs.splice(sel, 1)[0];
+    cfg.tabs.splice(sel + d, 0, t);
+    sel += d;
+    out.textContent = labelOf(t, sel) + " moved " + (d < 0 ? "left" : "right") + ".";
+    render(d < 0 ? (sel === 0 ? "right" : "left") : (sel === cfg.tabs.length - 1 ? "left" : "right"));
+  }
+  $("left").addEventListener("click", function () { move(-1); });
+  $("right").addEventListener("click", function () { move(1); });
+  $("dup").addEventListener("click", function () {
+    var copy = clone(cfg.tabs[sel]);
+    cfg.tabs.splice(sel + 1, 0, copy);
+    sel += 1;
+    out.textContent = "A copy of " + labelOf(copy, sel) + " was added next to it.";
+    render("dup");
+  });
+  $("copy").addEventListener("click", function () { clip = clone(cfg.tabs[sel]); out.textContent = labelOf(clip, sel) + " was copied. Press Add tab to paste it."; render("copy"); });
+  $("cut").addEventListener("click", function () { clip = clone(cfg.tabs[sel]); removeSel("cut. Press Add tab to paste it"); });
+  $("del").addEventListener("click", function () { removeSel("deleted"); });
+
+  window.addEventListener("resize", function () { if (cfg.tabs.length) placeIndicator(); });
+
+  function reset() {
+    cfg = start(); sel = 0; clip = null; picking = false; pvActive = 0;
+    out.textContent = "The editor is open. The Living room tab is chosen.";
+    render();
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

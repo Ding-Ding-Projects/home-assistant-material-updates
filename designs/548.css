@@ -1,0 +1,127 @@
+/* Build 548: Ink wash. Monochrome ink on rice paper, serif type, brush strokes, an ink circle and a
+   red seal, with plenty of empty space. Dark: pale ink on night paper. */
+body[data-design="548"] {
+  --surf: #f3eee2; --sl0: #f8f4ea; --sl1: #f6f1e6; --sl2: #ece5d5; --sl3: #e2d9c6; --sl4: #d6cbb4;
+  --on: #1a1814; --onv: #4a453c; --out: #6f685b; --outv: #c9bfa9;
+  --p: #1a1814; --on-p: #f8f4ea; --pc: #e2d9c6; --on-pc: #1a1814; --sc: #ece5d5; --on-sc: #1a1814;
+  --i-ink: #1a1814; --i-seal: #a8321f; --i-seal-t: #fff8ef; --i-wash: rgba(26, 24, 20, .07); --i-wash2: rgba(26, 24, 20, .16); --i-fibre: rgba(120, 100, 60, .05);
+  --font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti TC", "Noto Serif CJK TC", "Noto Serif HK", "PMingLiU", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-design="548"] {
+    --surf: #15140f; --sl0: #1c1b16; --sl1: #1a1914; --sl2: #24221c; --sl3: #2d2a22; --sl4: #38342a;
+    --on: #ece4d2; --onv: #bdb4a0; --out: #8b836f; --outv: #3e3a2f;
+    --p: #ece4d2; --on-p: #15140f; --pc: #38342a; --on-pc: #ece4d2; --sc: #24221c; --on-sc: #ece4d2;
+    --i-ink: #ece4d2; --i-seal: #d0553f; --i-seal-t: #000000; --i-wash: rgba(236, 228, 210, .06); --i-wash2: rgba(236, 228, 210, .14); --i-fibre: rgba(236, 228, 210, .025);
+  }
+}
+:root[data-theme="dark"] body[data-design="548"] {
+  --surf: #15140f; --sl0: #1c1b16; --sl1: #1a1914; --sl2: #24221c; --sl3: #2d2a22; --sl4: #38342a;
+  --on: #ece4d2; --onv: #bdb4a0; --out: #8b836f; --outv: #3e3a2f;
+  --p: #ece4d2; --on-p: #15140f; --pc: #38342a; --on-pc: #ece4d2; --sc: #24221c; --on-sc: #ece4d2;
+  --i-ink: #ece4d2; --i-seal: #d0553f; --i-seal-t: #000000; --i-wash: rgba(236, 228, 210, .06); --i-wash2: rgba(236, 228, 210, .14); --i-fibre: rgba(236, 228, 210, .025);
+}
+html.hc body[data-design="548"] { --onv: var(--on); --out: var(--on); }
+
+/* Rice paper with faint fibres */
+body[data-design="548"] {
+  background:
+    repeating-linear-gradient(83deg, var(--i-fibre) 0 1px, transparent 1px 23px),
+    repeating-linear-gradient(-7deg, var(--i-fibre) 0 1px, transparent 1px 37px),
+    var(--surf);
+  line-height: 1.7;
+}
+body[data-design="548"] .main { gap: 56px; }
+body[data-design="548"] .site-header { background: transparent; border-bottom: 1px solid var(--outv); }
+body[data-design="548"] .mark { background: var(--i-seal); color: var(--i-seal-t); border-radius: 3px; }
+body[data-design="548"] h2 { font-weight: 400; letter-spacing: .02em; font-size: clamp(26px, 4vw, 40px); }
+body[data-design="548"] h2::before { content: ""; display: inline-block; width: 12px; height: 12px; background: var(--i-seal); margin-inline-end: 14px; vertical-align: middle; border-radius: 2px; }
+body[data-design="548"] h3 { font-weight: 400; }
+body[data-design="548"] .badge { border-radius: 2px; background: transparent; border: 1px solid var(--out); color: var(--on); font-weight: 400; }
+
+/* Hero: no box at all, a title on open paper, an ink circle and a seal */
+body[data-design="548"] .hero {
+  background: transparent; color: var(--on); border-radius: 0;
+  padding: 190px 4px 48px;
+  gap: 20px;
+}
+@media (min-width: 900px) {
+  body[data-design="548"] .hero { padding: 96px 4px 72px; }
+  body[data-design="548"] .hero > :not(.hero-art) { max-width: 58%; }
+}
+body[data-design="548"] .hero a { color: var(--on); }
+body[data-design="548"] .bigbuild { font-weight: 400; font-size: clamp(56px, 12vw, 132px) !important; line-height: 1 !important; letter-spacing: .01em; }
+body[data-design="548"] .hero-headline { font-weight: 400; font-style: italic; font-size: clamp(21px, 2.8vw, 30px); line-height: 1.4; }
+body[data-design="548"] .hero-line { font-size: 17px; color: var(--onv); }
+body[data-design="548"] .hero .badge { background: transparent; color: var(--on); border: 1px solid var(--on); }
+body[data-design="548"] .hero .badge.strong { background: var(--on); color: var(--surf); }
+body[data-design="548"] .hero .btn { border-radius: 2px; border: 1px solid var(--on); color: var(--on); background: transparent; font-weight: 400; letter-spacing: .04em; }
+body[data-design="548"] .hero .btn.strong { background: var(--on); color: var(--surf); }
+
+body[data-design="548"] .hero-art span { position: absolute; display: block; }
+/* A soft wash behind the top left */
+body[data-design="548"] .hero-art span:nth-child(1) {
+  top: 10px; left: -40px; width: min(80%, 620px); height: 70%;
+  background: radial-gradient(ellipse at 40% 45%, var(--i-wash) 0, transparent 70%);
+}
+/* The ink circle, thick where the brush lands and thin where it lifts */
+body[data-design="548"] .hero-art span:nth-child(2) {
+  top: 24px; right: 12px; width: 140px; height: 140px; border-radius: 50%;
+  border: 14px solid var(--i-ink); border-right-color: transparent; border-bottom-width: 6px; border-left-width: 18px;
+  transform: rotate(-20deg);
+}
+/* A dry brush stroke under the circle */
+body[data-design="548"] .hero-art span:nth-child(3) {
+  top: 150px; right: 0; width: 200px; height: 10px;
+  border-radius: 60% 40% 70% 30% / 100% 60% 100% 40%;
+  background: linear-gradient(90deg, var(--i-wash2) 0, var(--i-ink) 30%, var(--i-wash2) 100%);
+}
+/* The red seal */
+body[data-design="548"] .hero-art span:nth-child(4) {
+  top: 30px; right: 172px; width: 34px; height: 34px; background: var(--i-seal); border-radius: 3px;
+  box-shadow: inset 0 0 0 3px var(--surf), inset 0 0 0 5px var(--i-seal);
+}
+@media (max-width: 420px) {
+  body[data-design="548"] .hero-art span:nth-child(4) { right: auto; left: 8px; }
+}
+@media (min-width: 900px) {
+  body[data-design="548"] .hero-art span:nth-child(2) { top: 50%; right: 6%; width: 300px; height: 300px; margin-top: -170px; border-width: 22px; border-bottom-width: 8px; border-left-width: 30px; }
+  body[data-design="548"] .hero-art span:nth-child(3) { top: auto; bottom: 40px; right: 3%; width: 380px; height: 14px; }
+  body[data-design="548"] .hero-art span:nth-child(4) { top: auto; bottom: 70px; right: 6%; width: 48px; height: 48px; }
+}
+
+/* Facts: four columns divided by brush lines, no boxes */
+body[data-design="548"] .facts { gap: 0; }
+body[data-design="548"] .facts .fact:nth-child(n) { background: transparent; color: var(--on); border-radius: 0; padding: 8px 24px; border-inline-start: 3px solid var(--i-ink); }
+body[data-design="548"] .facts .fact .muted { color: var(--onv); opacity: 1; letter-spacing: .1em; font-variant: small-caps; }
+body[data-design="548"] .facts .fact .mono { font-size: clamp(17px, 2.2vw, 22px); font-weight: 400; }
+
+/* Highlights: open sheets with a brush stroke above */
+body[data-design="548"] .hl-grid { gap: 40px; }
+body[data-design="548"] .hl { position: relative; background: transparent; border-radius: 0; padding: 36px 4px 8px; }
+body[data-design="548"] .hl::before {
+  content: ""; position: absolute; top: 0; left: 0; width: 70%; height: 9px;
+  border-radius: 40% 60% 30% 70% / 100% 40% 100% 60%;
+  background: linear-gradient(90deg, var(--i-ink) 0, var(--i-ink) 55%, var(--i-wash2) 100%);
+}
+body[data-design="548"] .hl h3 { font-size: 26px; line-height: 1.3; }
+body[data-design="548"] .hl .hwhat { color: var(--on); font-size: 16px; }
+body[data-design="548"] .hl-btn { border-radius: 2px; }
+
+body[data-design="548"] .card { border-radius: 4px; }
+body[data-design="548"] .demo-sec { background: var(--sl0); border: 1px solid var(--outv); padding: clamp(20px, 4vw, 40px); }
+body[data-design="548"] .demo-sec .chip { border-radius: 2px; }
+body[data-design="548"] .demo-frame { border-radius: 2px; border-color: var(--out); }
+body[data-design="548"] .demo-frame iframe { border-radius: 0; }
+
+/* Change list: lines of a scroll, no cards */
+body[data-design="548"] .chg-group h3 { font-size: 22px; letter-spacing: .06em; font-variant: small-caps; }
+body[data-design="548"] .change { background: transparent; border-radius: 0; border-bottom: 1px solid var(--outv); padding-inline: 4px; }
+body[data-design="548"] .abar { border-radius: 2px; background: transparent; border: 1px solid var(--outv); font-weight: 400; }
+body[data-design="548"] .abar::before { background: var(--i-wash2); }
+body[data-design="548"] .abar-tick { border-radius: 2px; }
+
+body[data-design="548"] #update { background: transparent; border-top: 3px solid var(--i-ink); border-radius: 0; padding-inline: 4px; }
+body[data-design="548"] .navcard { background: transparent; border-radius: 0; border-top: 3px solid var(--i-ink); padding-inline: 4px; }
+body[data-design="548"] .navcard.tonal { background: transparent; border-top-color: var(--i-seal); }
+body[data-design="548"] .design-credit { font-style: italic; }

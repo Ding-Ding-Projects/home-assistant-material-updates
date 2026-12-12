@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: Safety cutoff keeps switches off until Reset</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.sw { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.sw .grow { flex: 1 1 auto; }
+input[type="range"] { width: 100%; min-height: 48px; accent-color: var(--p); }
+.state { font-size: 20px; font-weight: 500; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="safety-cutoff">
+  <h1>Safety cutoff keeps switches off until Reset</h1>
+  <p class="muted">Turn on the listed switches, then cause a leak or go over the power limit, and see the switches stay off until you press Reset.</p>
+
+  <section class="card stack" aria-labelledby="sc-h">
+    <h2 id="sc-h" class="small">Safety cutoff: laundry corner</h2>
+    <p class="state" id="state"></p>
+    <ul class="list" aria-label="Listed switches">
+      <li><label class="sw"><span class="grow">Washing machine plug</span><input type="checkbox" class="switch" data-sw="Washing machine plug"></label></li>
+      <li><label class="sw"><span class="grow">Dryer plug</span><input type="checkbox" class="switch" data-sw="Dryer plug"></label></li>
+      <li><label class="sw"><span class="grow">Water heater</span><input type="checkbox" class="switch" data-sw="Water heater"></label></li>
+    </ul>
+    <button type="button" class="filled" id="reset-cut">Reset</button>
+  </section>
+
+  <section class="card stack" aria-label="Pretend sensors">
+    <label class="sw"><span class="grow">Leak sensor under the washer reports water</span><input type="checkbox" class="switch" id="leak"></label>
+    <label class="field">Power use: <span id="p-val"></span>, limit 3000 W
+      <input type="range" id="power" min="0" max="4000" step="100">
+    </label>
+  </section>
+
+  <p class="note" id="live" aria-live="polite"></p>
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved. The switches and the power limit are made up for the demo.</p>
+  <div class="row"><button type="button" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var LIMIT = 3000;
+  var latched, cause;
+  var sws = Array.prototype.slice.call(document.querySelectorAll("[data-sw]"));
+  var leak = document.getElementById("leak");
+  var power = document.getElementById("power");
+  var live = document.getElementById("live");
+  var stateEl = document.getElementById("state");
+  var resetBtn = document.getElementById("reset-cut");
+
+  function trigger() {
+    if (leak.checked) return "a leak";
+    if (Number(power.value) > LIMIT) return "power over the limit";
+    return null;
+  }
+  function check() {
+    var why = trigger();
+    if (why && !latched) {
+      latched = true; cause = why;
+      sws.forEach(function (s) { s.checked = false; });
+      live.textContent = "Cutoff latched by " + why + ". All listed switches are off.";
+    }
+    render();
+  }
+  function render() {
+    stateEl.textContent = latched ? "Latched off by " + cause + "." : "Watching. Switches can be used.";
+    document.getElementById("p-val").textContent = power.value + " W";
+  }
+  sws.forEach(function (s) {
+    s.addEventListener("change", function () {
+      if (latched && s.checked) {
+        s.checked = false;
+        live.textContent = s.dataset.sw + " stays off. The cutoff is latched until Reset.";
+        return;
+      }
+      live.textContent = s.dataset.sw + (s.checked ? " is on." : " is off.");
+      check();
+    });
+  });
+  leak.addEventListener("change", function () {
+    if (!leak.checked && latched) live.textContent = "The leak sensor is dry again. The switches stay off until Reset.";
+    check();
+  });
+  power.addEventListener("input", function () { render(); });
+  power.addEventListener("change", function () {
+    if (Number(power.value) <= LIMIT && latched) live.textContent = "Power is back under the limit. The switches stay off until Reset.";
+    check();
+  });
+  resetBtn.addEventListener("click", function () {
+    if (!latched) { live.textContent = "Nothing to reset. The cutoff is watching and has not latched."; return; }
+    latched = false; cause = null;
+    var why = trigger();
+    if (why) { check(); live.textContent = "Reset pressed, but there is still " + why + ", so the cutoff latched again."; return; }
+    live.textContent = "Reset. The switches can be turned on again.";
+    render();
+  });
+  function reset() {
+    latched = false; cause = null;
+    leak.checked = false; power.value = 1200;
+    sws.forEach(function (s) { s.checked = true; });
+    live.textContent = "All three switches are on and the cutoff is watching.";
+    render();
+  }
+  document.querySelector("[data-demo-reset]").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

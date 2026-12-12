@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: the last hour at home on the home card</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.home { max-width: 560px; width: 100%; }
+.home h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+details.recent { background: var(--sl2); border-radius: 20px; padding: 0 16px; }
+details.recent[open] { padding-bottom: 12px; }
+details.recent summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+.acts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.acts button { width: 100%; justify-content: flex-start; text-align: start; border-radius: 12px; border-color: transparent; color: var(--on); font-weight: 400; padding: 8px 12px; height: auto; overflow-wrap: anywhere; }
+.acts button:hover { background: var(--sl3); }
+.acts button .via { color: var(--onv); }
+.loading { min-height: 48px; display: flex; align-items: center; color: var(--onv); }
+.hist { border: 1px solid var(--outv); }
+.hist .bar { margin-top: 6px; }
+.tl { position: relative; height: 40px; border-radius: 12px; background: var(--sl3); overflow: hidden; }
+.tl i { position: absolute; top: 0; bottom: 0; background: var(--p); opacity: .85; }
+.tl b { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--err); }
+.ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--onv); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="recent-household-activity">
+  <h1>The last hour at home</h1>
+  <p class="muted">Open Recent changes on the pretend home card, then press a line to open History around that moment.</p>
+
+  <div class="row" role="group" aria-label="How the pretend logbook answers">
+    <button type="button" class="chip" id="m-ok" aria-pressed="true">Logbook answers</button>
+    <button type="button" class="chip" id="m-quiet" aria-pressed="false">A quiet hour</button>
+    <button type="button" class="chip" id="m-fail" aria-pressed="false">The logbook does not answer</button>
+  </div>
+
+  <section class="card home stack" aria-labelledby="home-h">
+    <h2 id="home-h">Home</h2>
+    <p class="muted small">Nothing needs you right now. It is 08:20.</p>
+    <details class="recent" id="recent">
+      <summary>Recent changes · last hour</summary>
+      <div id="recent-body"></div>
+    </details>
+  </section>
+
+  <section class="card hist stack" id="hist" hidden aria-labelledby="hist-h">
+    <h2 id="hist-h" class="small">History</h2>
+    <p id="hist-line"></p>
+    <div class="tl" id="tl" aria-hidden="true"></div>
+    <div class="ends"><span id="t-from"></span><span id="t-to"></span></div>
+    <div class="row"><button type="button" id="hist-close">Back to the home card</button></div>
+  </section>
+
+  <p class="small muted" id="live" aria-live="polite">Recent changes is closed.</p>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var NOW = 8 * 60 + 20; // 08:20 in minutes
+  var ENTRIES = [
+    { name: "Front door lock", state: "Unlocked", at: 8 * 60 + 12, via: "" },
+    { name: "Hall light", state: "On", at: 8 * 60 + 2, via: "Morning lights" },
+    { name: "Living room blinds", state: "Open", at: 7 * 60 + 45, via: "Sunrise blinds" },
+    { name: "Thermostat", state: "Heat", at: 7 * 60 + 31, via: "" }
+  ];
+  var mode = "ok";
+  var recent = document.getElementById("recent");
+  var body = document.getElementById("recent-body");
+  var live = document.getElementById("live");
+  var hist = document.getElementById("hist");
+  var timer = null;
+  var chips = { ok: document.getElementById("m-ok"), quiet: document.getElementById("m-quiet"), fail: document.getElementById("m-fail") };
+
+  function hm(m) { var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm; }
+
+  function load() {
+    if (timer) clearTimeout(timer);
+    body.innerHTML = "";
+    var p = document.createElement("p");
+    p.className = "loading";
+    p.textContent = "Loading the last hour.";
+    body.appendChild(p);
+    live.textContent = "Loading recent changes.";
+    timer = setTimeout(show, 500);
+  }
+
+  function show() {
+    timer = null;
+    body.innerHTML = "";
+    if (mode === "fail") {
+      var r = document.createElement("button");
+      r.type = "button";
+      r.textContent = "Retry";
+      r.addEventListener("click", function () { load(); });
+      body.appendChild(r);
+      live.textContent = "The logbook did not answer. Press Retry.";
+      return;
+    }
+    if (mode === "quiet") {
+      var q = document.createElement("p");
+      q.className = "loading";
+      q.textContent = "No recorded home changes this hour.";
+      body.appendChild(q);
+      live.textContent = "No recorded home changes this hour.";
+      return;
+    }
+    var ul = document.createElement("ul");
+    ul.className = "acts";
+    ENTRIES.forEach(function (e) {
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button";
+      b.appendChild(document.createTextNode(e.name + " · " + e.state + " · " + hm(e.at)));
+      if (e.via) {
+        var v = document.createElement("span");
+        v.className = "via";
+        v.textContent = " · " + e.via;
+        b.appendChild(v);
+      }
+      b.addEventListener("click", function () { openHistory(e); });
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+    live.textContent = ENTRIES.length + " recorded changes in the last hour.";
+  }
+
+  function openHistory(e) {
+    var from = e.at - 15, to = Math.min(NOW, e.at + 15);
+    document.getElementById("hist-h").textContent = "History: " + e.name;
+    document.getElementById("hist-line").textContent = "Showing " + e.name + " only, from " + hm(from) + " to " + hm(to) + ". It changed to " + e.state + " at " + hm(e.at) + ".";
+    document.getElementById("t-from").textContent = hm(from);
+    document.getElementById("t-to").textContent = hm(to);
+    var tl = document.getElementById("tl");
+    tl.innerHTML = "";
+    var span = to - from;
+    var on = document.createElement("i");
+    on.style.left = ((e.at - from) / span * 100) + "%";
+    on.style.right = "0";
+    var mark = document.createElement("b");
+    mark.style.left = "calc(" + ((e.at - from) / span * 100) + "% - 1px)";
+    tl.appendChild(on); tl.appendChild(mark);
+    hist.hidden = false;
+    live.textContent = "History opened for " + e.name + ", " + hm(from) + " to " + hm(to) + ".";
+    document.getElementById("hist-close").focus();
+  }
+
+  function setMode(m) {
+    mode = m;
+    for (var k in chips) chips[k].setAttribute("aria-pressed", String(k === m));
+    hist.hidden = true;
+    if (recent.open) load();
+    else live.textContent = "Open Recent changes to load the last hour.";
+  }
+
+  recent.addEventListener("toggle", function () {
+    if (recent.open) load();
+    else { if (timer) { clearTimeout(timer); timer = null; } live.textContent = "Recent changes is closed."; }
+  });
+  chips.ok.addEventListener("click", function () { setMode("ok"); });
+  chips.quiet.addEventListener("click", function () { setMode("quiet"); });
+  chips.fail.addEventListener("click", function () { setMode("fail"); });
+  document.getElementById("hist-close").addEventListener("click", function () {
+    hist.hidden = true;
+    live.textContent = "Back on the home card.";
+    var first = body.querySelector("button");
+    if (first) first.focus();
+  });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    if (timer) { clearTimeout(timer); timer = null; }
+    mode = "ok";
+    for (var k in chips) chips[k].setAttribute("aria-pressed", String(k === "ok"));
+    hist.hidden = true;
+    recent.open = false;
+    body.innerHTML = "";
+    live.textContent = "Recent changes is closed.";
+  });
+})();
+</script>
+</body>
+</html>

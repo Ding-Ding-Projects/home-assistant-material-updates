@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: briefings that name missing sources</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.src { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-top: 1px solid var(--outv); padding: 4px 0; }
+.src:first-of-type { border-top: 0; }
+.src label { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; flex: 1 1 auto; min-width: 0; }
+.src .switch { margin: 0; }
+.src .name { overflow-wrap: anywhere; }
+.msg { background: var(--sl2); border-radius: 20px; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; min-height: 96px; }
+.msg-title { font-weight: 600; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.acts span { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--sc); color: var(--on-sc); font-size: 13px; }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="briefing-missing-sources">
+  <h1>Briefings that name missing sources</h1>
+  <p class="muted">Turn pretend sources on or off, then send a pretend briefing and read what it says.</p>
+
+  <section class="card stack" aria-labelledby="src-h">
+    <h2 id="src-h" class="small">Sources this briefing reads (on means the source is working)</h2>
+    <div id="sources"></div>
+    <div class="row"><button type="button" class="filled" id="send">Send a pretend briefing</button></div>
+  </section>
+
+  <section class="card stack" aria-labelledby="msg-h">
+    <h2 id="msg-h" class="small">The notification on the phone</h2>
+    <div class="msg" id="msg" aria-live="polite">No briefing sent yet.</div>
+  </section>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var SOURCES = [
+    { id: "weather", name: "Home weather", ok: true, line: "" },
+    { id: "line1", name: "Line 1 alerts", ok: true, line: "" },
+    { id: "bus", name: "Bus alerts", ok: true, line: "" },
+    { id: "pool", name: "Pool temperature", ok: true, line: "" }
+  ];
+  var list = document.getElementById("sources");
+  var msg = document.getElementById("msg");
+  var count = 0;
+
+  function build() {
+    list.innerHTML = "";
+    SOURCES.forEach(function (s) {
+      var row = document.createElement("div");
+      row.className = "src";
+      var lab = document.createElement("label");
+      var name = document.createElement("span");
+      name.className = "name";
+      name.textContent = s.name;
+      var sw = document.createElement("input");
+      sw.type = "checkbox"; sw.className = "switch"; sw.setAttribute("role", "switch");
+      sw.checked = s.ok;
+      var state = document.createElement("span");
+      state.className = "badge" + (s.ok ? " good" : " error");
+      state.textContent = s.ok ? "Working" : "Unavailable";
+      sw.addEventListener("change", function () {
+        s.ok = sw.checked;
+        state.className = "badge" + (s.ok ? " good" : " error");
+        state.textContent = s.ok ? "Working" : "Unavailable";
+      });
+      lab.appendChild(sw); lab.appendChild(name);
+      row.appendChild(lab); row.appendChild(state);
+      list.appendChild(row);
+    });
+  }
+
+  function send() {
+    count += 1;
+    var minute = 30 + count;
+    var lines = ["Good morning, it is 07:" + (minute < 10 ? "0" : "") + minute + "."];
+    var missing = SOURCES.filter(function (s) { return !s.ok; });
+    var working = SOURCES.length - missing.length;
+    // In this pretend morning every working source has nothing to report.
+    if (missing.length) {
+      if (working === 0) lines.push("Couldn’t check your selected sources.");
+      else lines.push("No alerts from " + working + " checked source" + (working === 1 ? "" : "s") + ".");
+      missing.forEach(function (s) { lines.push(s.name + ": unavailable."); });
+    } else {
+      lines.push("All quiet.");
+    }
+    msg.innerHTML = "";
+    var t = document.createElement("div");
+    t.className = "msg-title";
+    t.textContent = "Morning briefing";
+    msg.appendChild(t);
+    var body = document.createElement("div");
+    body.textContent = lines.join("\n");
+    msg.appendChild(body);
+    if (missing.length) {
+      var acts = document.createElement("div");
+      acts.className = "acts";
+      acts.setAttribute("aria-label", "Shortcuts on the phone notification");
+      missing.slice(0, 3).forEach(function (s) {
+        var a = document.createElement("span");
+        a.textContent = "Open " + s.name;
+        acts.appendChild(a);
+      });
+      msg.appendChild(acts);
+    }
+  }
+
+  document.getElementById("send").addEventListener("click", send);
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    SOURCES.forEach(function (s) { s.ok = true; });
+    count = 0;
+    build();
+    msg.textContent = "No briefing sent yet.";
+  });
+  build();
+})();
+</script>
+</body>
+</html>

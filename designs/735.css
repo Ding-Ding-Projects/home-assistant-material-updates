@@ -1,0 +1,185 @@
+/* Build 735: Broadsheet.
+   A newspaper front page: a masthead between rules, a dateline, a serif lead headline, the
+   summary set as a pull quote, highlights laid out as articles in ruled columns and the change
+   list as columns of briefs. At night the paper turns to dark newsprint. Scoped to this page. */
+
+body[data-design="735"] {
+  --bs-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Charter, "Bitstream Charter", Georgia, "Noto Serif", "Noto Serif HK", "Songti TC", PMingLiU, "Times New Roman", serif;
+  --bs-display: Didot, "Bodoni 72", "Bodoni MT", "Big Caslon", "Times New Roman", Times, "Noto Serif", "Noto Serif HK", "Songti TC", serif;
+  --bs-sans: "Franklin Gothic Medium", "Arial Narrow", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font: var(--bs-serif);
+  --surf: #f3efe4; --sl0: #fbf8f0; --sl1: #f6f2e7; --sl2: #ece7da; --sl3: #e3ddcd; --sl4: #d8d1bf;
+  --on: #1a1814; --onv: #4a463d; --out: #6f6a5f; --outv: #c9c1ae;
+  --p: #8b1a1a; --on-p: #ffffff; --pc: #f3d6cf; --on-pc: #5a0d0d;
+  --sc: #1a1814; --on-sc: #fbf8f0;
+  --bs-hatch: rgba(26, 24, 20, .16);
+  font-family: var(--bs-serif);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body[data-design="735"] {
+    --surf: #161512; --sl0: #1d1c18; --sl1: #22211c; --sl2: #2a2822; --sl3: #33312a; --sl4: #3d3a32;
+    --on: #ebe6d8; --onv: #c2bcab; --out: #8f8977; --outv: #47443a;
+    --p: #f29a8a; --on-p: #2a0805; --pc: #5a1a12; --on-pc: #ffd9d0;
+    --sc: #ebe6d8; --on-sc: #1a1814;
+    --bs-hatch: rgba(235, 230, 216, .16);
+  }
+}
+:root[data-theme="dark"] body[data-design="735"] {
+  --surf: #161512; --sl0: #1d1c18; --sl1: #22211c; --sl2: #2a2822; --sl3: #33312a; --sl4: #3d3a32;
+  --on: #ebe6d8; --onv: #c2bcab; --out: #8f8977; --outv: #47443a;
+  --p: #f29a8a; --on-p: #2a0805; --pc: #5a1a12; --on-pc: #ffd9d0;
+  --sc: #ebe6d8; --on-sc: #1a1814;
+  --bs-hatch: rgba(235, 230, 216, .16);
+}
+
+body[data-design="735"] .site-header { border-bottom: 3px double var(--on); }
+body[data-design="735"] .main h2 {
+  font-family: var(--bs-display); font-weight: 700; letter-spacing: 0; font-variant: small-caps;
+  font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1;
+  border-top: 3px solid var(--on); border-bottom: 1px solid var(--on); padding-block: 6px 4px;
+}
+
+/* ---------- Hero: the masthead and the lead story ---------- */
+body[data-design="735"] .hero {
+  background: var(--surf); color: var(--on);
+  border-radius: 0; padding: 44px clamp(4px, 2vw, 16px) 40px;
+  gap: 14px;
+}
+body[data-design="735"] .hero > .row.tight { order: 1; justify-content: space-between; }
+body[data-design="735"] .hero .bigbuild { order: 2; }
+body[data-design="735"] .hero-line { order: 3; }
+body[data-design="735"] .hero-headline { order: 4; }
+body[data-design="735"] .hero > p:not([class]) { order: 5; }
+body[data-design="735"] .hero-sum { order: 6; }
+body[data-design="735"] .hero > .row:last-child { order: 7; }
+body[data-design="735"] .hero p { color: var(--on); max-width: none; }
+
+body[data-design="735"] .hero .bigbuild {
+  font-family: var(--bs-display);
+  font-weight: 700;
+  font-size: clamp(52px, 14vw, 156px) !important;
+  line-height: 1 !important;
+  letter-spacing: -0.01em;
+  text-align: center;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--on);
+}
+body[data-design="735"] .hero-line {
+  text-align: center; font-variant: small-caps; letter-spacing: .14em; font-size: 16px; line-height: 22px;
+  border-bottom: 4px double var(--on); padding-block: 4px 8px;
+}
+body[data-design="735"] .hero-line .mono { font-family: var(--bs-serif); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+body[data-design="735"] .hero-headline {
+  font-family: var(--bs-display); font-weight: 700;
+  font-size: clamp(30px, 5vw, 56px); line-height: 1.05; letter-spacing: -0.015em;
+  text-wrap: balance; padding-top: 6px;
+}
+body[data-design="735"] .hero > p:not([class]) {
+  font-family: var(--bs-sans); text-transform: uppercase; letter-spacing: .12em; font-size: 13px; color: var(--p);
+}
+body[data-design="735"] .hero-sum {
+  font-style: italic; font-size: 18px; line-height: 1.55;
+  border-top: 3px solid var(--on); border-bottom: 1px solid var(--on); padding-block: 14px;
+}
+body[data-design="735"] .hero-sum p:first-child::before {
+  content: "\201C"; float: left; font-family: var(--bs-display); font-style: normal; font-weight: 700;
+  font-size: 4.4em; line-height: .78; margin: 4px 10px 0 0; color: var(--p);
+}
+@media (min-width: 900px) {
+  body[data-design="735"] .hero-sum { column-count: 2; column-gap: 40px; column-rule: 1px solid var(--outv); }
+}
+body[data-design="735"] .hero .badge {
+  background: transparent; color: var(--on); border: 1px solid var(--on); border-radius: 0;
+  font-family: var(--bs-sans); text-transform: uppercase; letter-spacing: .1em; font-size: 12px;
+}
+body[data-design="735"] .hero .badge.strong { background: var(--on); color: var(--surf); }
+body[data-design="735"] .hero a { color: var(--on); }
+body[data-design="735"] .hero .btn {
+  border-radius: 0; border: 2px solid var(--on); color: var(--on); background: transparent;
+  font-family: var(--bs-sans); text-transform: uppercase; letter-spacing: .08em; font-size: 14px;
+}
+body[data-design="735"] .hero .btn.strong { background: var(--on); color: var(--surf); }
+
+/* Decoration: the masthead's rules above and the closing rules below. */
+body[data-design="735"] .hero-art span { position: absolute; inset-inline: 0; display: block; background: var(--on); }
+body[data-design="735"] .hero-art span:nth-child(1) { top: 12px; height: 5px; }
+body[data-design="735"] .hero-art span:nth-child(2) { top: 21px; height: 1px; }
+body[data-design="735"] .hero-art span:nth-child(3) { bottom: 18px; height: 1px; }
+body[data-design="735"] .hero-art span:nth-child(4) { bottom: 10px; height: 4px; }
+
+/* ---------- Facts: the index box under the masthead ---------- */
+body[data-design="735"] .facts {
+  gap: 0; border-block: 1px solid var(--on);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+body[data-design="735"] .facts .fact {
+  background: transparent; color: var(--on); border-radius: 0; padding: 12px 16px;
+  border-inline-start: 1px solid var(--outv);
+}
+body[data-design="735"] .facts .fact .muted { color: var(--onv); opacity: 1; font-variant: small-caps; letter-spacing: .1em; font-size: 15px; }
+body[data-design="735"] .facts .fact .mono {
+  font-family: var(--bs-serif); font-weight: 700; font-size: clamp(18px, 2.2vw, 22px); letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Highlights: articles in ruled columns ---------- */
+body[data-design="735"] .hl-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 0; border-top: 1px solid var(--on);
+}
+body[data-design="735"] .hl {
+  background: transparent; border-radius: 0; padding: 18px 18px 22px;
+  border-bottom: 1px solid var(--outv); border-inline-start: 1px solid var(--outv);
+  gap: 10px;
+}
+body[data-design="735"] .hl h3 { font-family: var(--bs-display); font-weight: 700; font-size: 24px; line-height: 1.15; letter-spacing: -0.005em; }
+body[data-design="735"] .hl .hwhat { color: var(--on); font-size: 16px; line-height: 1.6; hyphens: auto; }
+body[data-design="735"] .hl .muted { color: var(--onv); font-style: italic; }
+body[data-design="735"] .hl .badge {
+  background: transparent; color: var(--p); padding: 0; border-radius: 0;
+  font-family: var(--bs-sans); text-transform: uppercase; letter-spacing: .12em; font-size: 12px;
+}
+body[data-design="735"] .hl .btn.filled {
+  border-radius: 0; background: var(--on); color: var(--surf);
+  font-family: var(--bs-sans); text-transform: uppercase; letter-spacing: .08em; font-size: 14px;
+}
+@media (min-width: 760px) {
+  body[data-design="735"] .hl:first-child { grid-column: span 2; }
+  body[data-design="735"] .hl:first-child h3 { font-size: clamp(30px, 3.4vw, 40px); line-height: 1.05; }
+  body[data-design="735"] .hl:first-child .hwhat { column-count: 2; column-gap: 28px; column-rule: 1px solid var(--outv); }
+  body[data-design="735"] .hl:first-child .hwhat p:first-child::first-letter {
+    float: left; font-family: var(--bs-display); font-weight: 700; font-size: 3.6em; line-height: .82; margin: 6px 8px 0 0; color: var(--p);
+  }
+}
+
+/* ---------- Demo section: a boxed feature ---------- */
+body[data-design="735"] .demo-sec { background: var(--sl1); border-radius: 0; border: 4px double var(--on); }
+body[data-design="735"] .demo-sec .main h2, body[data-design="735"] .demo-sec h2 { border: 0; padding: 0; }
+body[data-design="735"] .demo-sec .chip { border-radius: 0; font-family: var(--bs-sans); }
+body[data-design="735"] .demo-sec .demo-frame { border-radius: 0; border-color: var(--on); }
+body[data-design="735"] .demo-sec button.filled { border-radius: 0; }
+
+/* ---------- All changes: columns of briefs ---------- */
+body[data-design="735"] .abar { border-radius: 0; background: transparent; border-bottom: 1px solid var(--outv); }
+body[data-design="735"] .abar::before { background: repeating-linear-gradient(135deg, var(--bs-hatch) 0 2px, transparent 2px 7px); }
+body[data-design="735"] .chg-group h3 {
+  font-family: var(--bs-display); font-variant: small-caps; letter-spacing: .06em; font-size: 22px;
+  border-bottom: 2px solid var(--on); padding-bottom: 2px;
+}
+body[data-design="735"] .change { background: transparent; border-radius: 0; border-bottom: 1px dotted var(--out); padding: 0 4px; }
+body[data-design="735"] .change[open] { padding-bottom: 14px; }
+body[data-design="735"] .change .ct { font-weight: 700; }
+body[data-design="735"] .change .cdate { font-style: italic; }
+@media (min-width: 980px) {
+  body[data-design="735"] .chg-group { display: block; column-count: 2; column-gap: 36px; column-rule: 1px solid var(--outv); }
+  body[data-design="735"] .chg-group h3 { column-span: all; margin-bottom: 6px; }
+  body[data-design="735"] .change { break-inside: avoid; }
+}
+
+/* ---------- Update steps, other versions, credit ---------- */
+body[data-design="735"] #update { background: transparent; border-radius: 0; border: 1px solid var(--on); }
+body[data-design="735"] .navcard, body[data-design="735"] .navcard.tonal {
+  background: transparent; color: var(--on); border-radius: 0; border: 1px solid var(--on); border-top-width: 4px;
+}
+body[data-design="735"] .navcard .muted { font-style: italic; color: var(--onv); }
+body[data-design="735"] .navcard strong { font-family: var(--bs-display); font-size: 26px; font-weight: 700; }
+body[data-design="735"] .design-credit { font-style: italic; text-align: center; border-top: 1px solid var(--outv); padding-top: 8px; }

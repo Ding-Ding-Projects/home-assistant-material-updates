@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo: drag the camera timeline across the day</title>
+<link rel="stylesheet" href="../../assets/demo.css">
+<style>
+.tlw { position: relative; padding-top: 64px; }
+.track { position: relative; height: 28px; border-radius: 14px; background: var(--sl3); overflow: hidden; }
+.track i { position: absolute; top: 0; bottom: 0; background: var(--p); opacity: .55; }
+.track b { position: absolute; top: 4px; bottom: 4px; width: 6px; border-radius: 3px; background: var(--amber); }
+.head { position: absolute; top: 56px; bottom: 0; width: 3px; margin-left: -1px; background: var(--err); pointer-events: none; }
+.tlw { overflow: hidden; }
+.bubble { position: absolute; top: 0; left: 0; background: var(--on); color: var(--surf); border-radius: 12px; padding: 4px 10px; font-size: 13px; line-height: 18px; max-width: 100%; pointer-events: none; }
+input[type="range"] { width: 100%; min-height: 48px; margin: 4px 0 0; accent-color: var(--err); }
+.hours { display: flex; justify-content: space-between; font-size: 12px; color: var(--onv); }
+.player { background: var(--sl2); border-radius: 20px; padding: 14px 16px; min-height: 72px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--onv); }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-inline-end: 6px; vertical-align: middle; }
+.legend .l1::before { background: var(--p); opacity: .55; }
+.legend .l2::before { background: var(--amber); }
+</style>
+</head>
+<body>
+<main class="demo" data-demo="camera-timeline">
+  <h1>Drag the camera timeline across the day</h1>
+  <p class="muted">Move the red playhead across the pretend day; let go to play from that moment.</p>
+
+  <section class="card stack" aria-labelledby="cam-h">
+    <h2 id="cam-h" class="small">Front door, 26 November</h2>
+    <div class="tlw" id="tlw">
+      <div class="bubble" id="bubble" aria-hidden="true"></div>
+      <div class="track" id="track" aria-hidden="true"></div>
+      <div class="head" id="head" aria-hidden="true"></div>
+    </div>
+    <label class="sr-only" for="ph">Playhead time</label>
+    <input type="range" id="ph" min="0" max="1439" step="1" value="720">
+    <div class="hours" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+    <div class="legend"><span class="l1">Recorded</span><span class="l2">Event</span></div>
+    <div class="player" id="player" aria-live="polite">Paused at 12:00.</div>
+  </section>
+
+  <p class="demo-pretend">This is a demonstration with pretend data. Nothing is saved.</p>
+  <div class="row"><button type="button" class="tonal" data-demo-reset>Start again</button></div>
+</main>
+<script>
+(function () {
+  var REC = [[0, 95], [360, 540], [600, 780], [1020, 1290], [1320, 1439]];
+  var EVENTS = [{ at: 412, name: "Person at the door" }, { at: 705, name: "Parcel delivered" }, { at: 1100, name: "Car arrived" }];
+  var ph = document.getElementById("ph"), bubble = document.getElementById("bubble"), head = document.getElementById("head");
+  var track = document.getElementById("track"), player = document.getElementById("player");
+  var dragging = false;
+
+  function hm(m) { var h = Math.floor(m / 60), mm = m % 60; return (h < 10 ? "0" : "") + h + ":" + (mm < 10 ? "0" : "") + mm; }
+  function pct(m) { return m / 1439 * 100; }
+  function recordedAt(m) { return REC.some(function (r) { return m >= r[0] && m <= r[1]; }); }
+  function eventNear(m) { for (var i = 0; i < EVENTS.length; i++) if (Math.abs(EVENTS[i].at - m) <= 6) return EVENTS[i]; return null; }
+  function nextRec(m) { for (var i = 0; i < REC.length; i++) if (REC[i][0] > m) return REC[i][0]; return null; }
+
+  REC.forEach(function (r) { var i = document.createElement("i"); i.style.left = pct(r[0]) + "%"; i.style.width = (pct(r[1]) - pct(r[0])) + "%"; track.appendChild(i); });
+  EVENTS.forEach(function (e) { var b = document.createElement("b"); b.style.left = "calc(" + pct(e.at) + "% - 3px)"; track.appendChild(b); });
+
+  function readout(m) {
+    var ev = eventNear(m);
+    return hm(m) + " · " + (recordedAt(m) ? "Recorded" : "Not recorded") + (ev ? " · " + ev.name : "");
+  }
+  function move() {
+    var m = Number(ph.value);
+    var p = pct(m);
+    head.style.left = p + "%";
+    bubble.textContent = readout(m);
+    var w = document.getElementById("tlw").clientWidth, bw = bubble.offsetWidth;
+    var x = w * p / 100 - bw / 2;
+    bubble.style.left = Math.max(0, Math.min(w - bw, x)) + "px";
+    ph.setAttribute("aria-valuetext", readout(m));
+  }
+  function release() {
+    var m = Number(ph.value);
+    if (recordedAt(m)) {
+      player.textContent = "Playing from " + hm(m) + "." + (eventNear(m) ? " " + eventNear(m).name + " is here." : "");
+    } else {
+      var n = nextRec(m);
+      player.textContent = n === null
+        ? "Nothing was recorded after " + hm(m) + ". Paused."
+        : "Nothing was recorded at " + hm(m) + ". Playing from the next recording at " + hm(n) + ".";
+    }
+  }
+
+  ph.addEventListener("input", function () { dragging = true; move(); player.textContent = "Moving the playhead: " + readout(Number(ph.value)) + "."; });
+  ph.addEventListener("change", function () { dragging = false; move(); release(); });
+  document.querySelector("[data-demo-reset]").addEventListener("click", function () {
+    ph.value = "720"; dragging = false; move(); player.textContent = "Paused at 12:00.";
+  });
+  window.addEventListener("resize", move);
+  move();
+})();
+</script>
+</body>
+</html>
