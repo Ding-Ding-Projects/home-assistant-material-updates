@@ -270,5 +270,5 @@ html.calm .cb-panel, html.m-rm .cb-panel, html.m-off-dialog .cb-panel { animatio
    version's own design draws it, and it never takes clicks. */
 .hero-art { display: none; }
 body[data-design] .hero { position: relative; overflow: hidden; isolation: isolate; }
-body[data-design] .hero-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+body[data-design] .hero-art { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .design-credit { margin-top: 8px; }
