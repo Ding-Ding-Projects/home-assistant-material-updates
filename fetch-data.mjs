@@ -1,6 +1,8 @@
 // Downloads the public change list and merges it into data/changes.json plus one slice per version.
 // Releases already stored are kept when they roll off the public list.
 // If the download fails or the data is not valid, the existing files are kept and the exit code is 0.
+// `--file <path>` merges a change list saved on disk instead of downloading it (used to restore
+// releases that rolled off the public list before they were stored here).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, REPOSITORY } from './lib.mjs';
@@ -18,10 +20,16 @@ function valid(d) {
   return '';
 }
 
+const fileArg = process.argv.indexOf('--file');
 try {
-  const res = await fetch(URL_, { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  let data;
+  if (fileArg > -1) {
+    data = JSON.parse(readFileSync(process.argv[fileArg + 1], 'utf8'));
+  } else {
+    const res = await fetch(URL_, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    data = await res.json();
+  }
   // A build that is not tagged yet has "tag": null in the feed. It is kept, so its entry can be written,
   // and build.mjs labels it as not tagged instead of printing a tag.
   const fetched = (data.releases || []).filter((r) => r && (typeof r.tag === 'string' || r.tag === null));

@@ -700,11 +700,39 @@ ${area('cv-f-out', 'Result', '結果', ' readonly')}
 }
 
 function notFoundPage() {
+  // GitHub Pages serves this file for any missing address, at any depth, so every link is
+  // worked out in the browser from the site's base path. A version page that is missing
+  // usually means the release is newer than this build of the site: the site rebuilds
+  // after each release, so the page tells the reader that and offers the newest notes.
+  const newestBuild = newest ? newest.build : 0;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found - Home Assistant Material updates</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;padding:24px;line-height:1.5;background:#eef1f6;color:#181c20}main{max-width:40rem;margin:0 auto}a{color:#00639b;display:inline-flex;min-height:48px;align-items:center}@media (prefers-color-scheme:dark){body{background:#0b0f13;color:#e0e2e8}a{color:#98cbff}}</style></head>
-<body><main><h1>Page not found</h1><p>This page does not exist. It may have moved.</p><p><a id="home" href="index.html">All versions</a></p></main>
-<script>(function(){var h=document.getElementById('home');var p=location.pathname.split('/').filter(Boolean);if(location.hostname.slice(-9)==='github.io'&&p.length){h.setAttribute('href','/'+p[0]+'/')}else{h.setAttribute('href','/')}})();</script></body></html>
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:24px;line-height:1.5;background:#eef1f6;color:#181c20}main{max-width:40rem;margin:0 auto}a,button{color:#00639b;display:inline-flex;min-height:48px;align-items:center;font:inherit}button{background:none;border:1px solid currentColor;border-radius:24px;padding:0 20px;cursor:pointer}.row{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}.card{background:#fff;border-radius:16px;padding:4px 20px;margin:16px 0}@media (prefers-color-scheme:dark){body{background:#0b0f13;color:#e0e2e8}a,button{color:#98cbff}.card{background:#1d2024}}</style></head>
+<body data-newest="${newestBuild}"><main><h1 id="t">Page not found</h1><p id="d">This page does not exist. It may have moved.</p>
+<div class="card" id="soon" hidden><p id="soon-t"></p><p class="row"><button type="button" id="again">Try again</button><a id="newest" href="index.html">Read the newest notes</a></p></div>
+<p><a id="home" href="index.html">All versions</a></p></main>
+<script>(function(){
+var h=document.getElementById('home');var p=location.pathname.split('/').filter(Boolean);
+var base=(location.hostname.slice(-9)==='github.io'&&p.length)?'/'+p[0]+'/':'/';
+h.setAttribute('href',base);
+var newest=Number(document.body.getAttribute('data-newest'))||0;
+var m=location.pathname.match(/\/releases\/(\d+)\/?/);
+if(m){
+  var b=Number(m[1]);
+  var soon=document.getElementById('soon');soon.hidden=false;
+  if(b>newest){
+    document.getElementById('t').textContent='Notes for build '+b+' are on their way';
+    document.getElementById('d').textContent='Build '+b+' is newer than this copy of the site. The site rebuilds after every release, so its page usually appears within a few minutes.';
+    document.getElementById('soon-t').textContent='Try again in a few minutes. Until then, the newest notes here are for build '+newest+'.';
+  }else{
+    document.getElementById('d').textContent='There is no page for build '+b+'. Not every build becomes a release, so its changes are part of the next release page.';
+    document.getElementById('soon-t').textContent='The newest notes here are for build '+newest+'.';
+    document.getElementById('again').hidden=true;
+  }
+  var n=document.getElementById('newest');n.setAttribute('href',base+'releases/'+newest+'/');n.textContent='Read the notes for build '+newest;
+  document.getElementById('again').addEventListener('click',function(){location.reload()});
+}
+})();</script></body></html>
 `;
 }
 

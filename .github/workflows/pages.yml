@@ -8,7 +8,7 @@ on:
     - cron: '17 * * * *'
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -25,6 +25,26 @@ jobs:
         with:
           node-version: 22
       - run: node fetch-data.mjs
+      # The public change list only carries recent releases. Keep what was fetched in the
+      # repository, so a version page never disappears when its build rolls off that list.
+      - name: Store the fetched change list
+        run: |
+          set -euo pipefail
+          # Only the time stamp changes on most runs; store only when a release changed.
+          same="$(node -e "const f=require('fs');const a=JSON.parse(require('child_process').execSync('git show HEAD:data/changes.json'));const b=JSON.parse(f.readFileSync('data/changes.json','utf8'));console.log(JSON.stringify(a.releases)===JSON.stringify(b.releases)?'yes':'no')")"
+          if [ "$same" = yes ]; then
+            echo "The stored change list is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit --quiet -m "Store the change list (newest build $(node -p "require('./data/changes.json').newest_build"))"
+          for attempt in 1 2 3; do
+            if git push --quiet origin HEAD:main; then exit 0; fi
+            git pull --quiet --rebase origin main
+          done
+          echo "::warning::The fetched change list could not be stored. This build still uses it."
       - run: node build.mjs
       - run: node check.mjs --warn-only
       - uses: actions/upload-pages-artifact@v3
