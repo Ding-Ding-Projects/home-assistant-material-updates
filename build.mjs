@@ -1,6 +1,19 @@
 // Builds the whole site into _site/. Node 22, no dependencies.
 import { mkdirSync, rmSync, writeFileSync, cpSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+
+// A short hash of a file's contents, added to its link so a changed style sheet is fetched again at once.
+const versionCache = new Map();
+function assetVersion(rel) {
+  if (!versionCache.has(rel)) {
+    let v = '';
+    try { v = createHash('sha1').update(readFileSync(join(ROOT, rel))).digest('hex').slice(0, 8); } catch { v = ''; }
+    versionCache.set(rel, v);
+  }
+  const v = versionCache.get(rel);
+  return v ? `${rel}?v=${v}` : rel;
+}
 import { FEATURES, STATE_LABEL, STATE_LABEL_YUE } from './features.mjs';
 import {
   ROOT, AREAS, areaLabel, esc, loadChanges, loadContent, fmtLong, fmtDay, fmtShort, dayOf, parts, shaEq, primaryArea,
@@ -128,9 +141,9 @@ function layout({ title, description, root, page, main, search = true, path = ''
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${SITE_URL}assets/social-preview.png">
 <link rel="icon" href="${root}assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="${root}assets/demo.css">
-<link rel="stylesheet" href="${root}assets/site.css">
-<link rel="stylesheet" href="${root}assets/extras.css">${extraHead}
+<link rel="stylesheet" href="${root}${assetVersion('assets/demo.css')}">
+<link rel="stylesheet" href="${root}${assetVersion('assets/site.css')}">
+<link rel="stylesheet" href="${root}${assetVersion('assets/extras.css')}">${extraHead}
 <noscript><style>@media (max-width:719px){.hh{display:flex!important}.menu-btn{display:none!important}}</style></noscript>
 <script>${PREPAINT}</script>
 </head>
@@ -460,7 +473,7 @@ ${r.design && r.design.name ? `<p class="small muted design-credit"><span data-y
     title: `Build ${r.build}${r.headline ? ': ' + r.headline : ''} - Home Assistant Material updates`,
     description: r.summary || `${sinceLine} Home Assistant Material ${r.core}.`,
     root: '../../', page: 'release', main, path: `releases/${r.build}/`,
-    extraHead: r.design ? `\n<link rel="stylesheet" href="../../${r.design.css}">` : '',
+    extraHead: r.design ? `\n<link rel="stylesheet" href="../../${assetVersion(r.design.css)}">` : '',
   }).replace('<body ', `<body data-build="${r.build}"${r.design ? ` data-design="${r.build}"` : ''} `);
 }
 
