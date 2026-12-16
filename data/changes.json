@@ -1,9 +1,162 @@
 {
  "format": 1,
- "generated": "2026-12-15T23:00:56Z",
+ "generated": "2026-12-16T00:51:06Z",
  "repository": "Ding-Ding-Projects/home-assistant-material",
- "newest_build": 746,
+ "newest_build": 766,
  "releases": [
+  {
+   "build": 766,
+   "core": "2026.12.2.766",
+   "supervisor": "2026.12.3.766",
+   "os": "18.5.766",
+   "tag": null,
+   "source": "976fcd11d",
+   "date": "2026-12-16T00:04:29Z",
+   "previous_build": 746,
+   "changes": [
+    {
+     "sha": "976fcd11d",
+     "date": "2026-12-16T00:04:29Z",
+     "title": "Update the closeout notes for the second sweep pass",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "sha": "fad4b210c",
+     "date": "2026-12-15T23:51:39Z",
+     "title": "Design: second sweep boards for canvas 66",
+     "areas": [
+      "design"
+     ],
+     "detail": "Adds a phone board for the queue password step, dialog views offered once, rows that do not repeat their group, the one-day recordings range and the Profile heading, and a wide board for map tiles and buttons, table column names and the notifications link."
+    },
+    {
+     "sha": "5a1a28664",
+     "date": "2026-12-15T23:51:01Z",
+     "title": "Entities on a phone: rows grouped by device do not repeat the device",
+     "areas": [
+      "interface"
+     ],
+     "detail": "When the Entities list is grouped by device, the group header names the device, yet each row's line under its name said the device again. A column can now say that it holds the same value as another column, and the line under the name leaves it out when the table is grouped by that column."
+    },
+    {
+     "sha": "3caf582ca",
+     "date": "2026-12-15T23:50:12Z",
+     "title": "Tables: sortable column names use the same small capitals as the rest",
+     "areas": [
+      "interface"
+     ],
+     "detail": "The header row writes column names in small capitals, but the sort button inside a sortable column kept its own text case, so Entity, Area and Device looked different from State and Quick control in the same row."
+    },
+    {
+     "sha": "3ecbabbda",
+     "date": "2026-12-15T23:49:26Z",
+     "title": "More info: do not repeat History and Settings in the header when they have tabs",
+     "areas": [
+      "interface"
+     ],
+     "detail": "The dialog shows a tab row with Details, History, Settings and Related. The header also had History and Settings buttons that opened the same views, so the same choice showed twice. The header buttons now show only when that view has no tab, for example when the tab row is hidden."
+    },
+    {
+     "sha": "c24f5699e",
+     "date": "2026-12-15T23:47:58Z",
+     "title": "Queue: name the password step on a restore that needs it",
+     "areas": [
+      "interface"
+     ],
+     "detail": "A paused restore that needs its password again now shows an Enter password button with a key icon instead of a generic Try again, so the button matches the sentence above it."
+    },
+    {
+     "sha": "edf2226ff",
+     "date": "2026-12-15T23:46:29Z",
+     "title": "Readable map buttons and a named page link in the notifications drawer",
+     "areas": [
+      "interface"
+     ],
+     "detail": "- Map card: the grouping and reset focus buttons sit on a small backing that matches the map style, so the bare icons stay visible over busy streets. - Notifications drawer: the \"Open as a page\" link read its text from the Settings page strings, which are only loaded on Settings pages. Everywhere else the link was empty and invisible. It now has its own string in the drawer's section."
+    },
+    {
+     "sha": "914ef2128",
+     "date": "2026-12-15T23:41:26Z",
+     "title": "Demo: give grouped entities their own names",
+     "areas": [
+      "interface"
+     ],
+     "detail": "The demo's entity registry entries had no original name, so every entity of a device, such as the grow light's Status, Light today and Next change sensors, was listed under the device name alone. The demo now derives the original name from the state's name, the way Core stores it, so each row says which entity it is."
+    },
+    {
+     "sha": "54f16191b",
+     "date": "2026-12-15T23:36:48Z",
+     "title": "Say less twice on Recordings, Scenes and Profile",
+     "areas": [
+      "interface"
+     ],
+     "detail": "- Recordings timeline: a single day reads \"Tue, Dec 15 · 1 day\" instead of \"Tue, Dec 15 to Tue, Dec 15 · 1 day\". - Scenes: with no scenes yet, the count and description above the empty card are left out, since the card already explains scenes. - Profile: the links to the full Appearance and Localization pages sit under a \"More settings\" heading, so they no longer read as a second copy of the cards above."
+    },
+    {
+     "sha": "134aca0c3",
+     "date": "2026-12-15T23:31:00Z",
+     "title": "Load bundled static files from the configured static path",
+     "areas": [
+      "interface"
+     ],
+     "detail": "Map styles, marker icons, help articles, setup pictures and card backgrounds used a hardcoded /static/ path. That works on a normal install, but breaks when the frontend is served from a sub path, such as the online demo, so the map showed without its styles and several dialogs showed broken pictures. They now use __STATIC_PATH__, which is still /static/ on a normal install."
+    },
+    {
+     "sha": "ed286e7fe",
+     "date": "2026-12-15T23:24:06Z",
+     "title": "Closeout prompt for the confusion and polish sweep",
+     "areas": [
+      "docs"
+     ]
+    },
+    {
+     "sha": "838c9004a",
+     "date": "2026-12-15T23:23:15Z",
+     "title": "Design: add the list and Logs picker board to the sweep polish canvas",
+     "areas": [
+      "design"
+     ]
+    },
+    {
+     "sha": "172348537",
+     "date": "2026-12-15T23:09:36Z",
+     "title": "Let the logs source picker use the whole line on phones",
+     "areas": [
+      "interface"
+     ]
+    },
+    {
+     "sha": "a2d716486",
+     "date": "2026-12-15T23:08:26Z",
+     "title": "Say list counts once and keep device rows from repeating the maker",
+     "areas": [
+      "interface"
+     ],
+     "detail": "Pages with a numbers strip no longer repeat their count sentence in the header; the folded strip shows that sentence and unfolds to every number. On phones the device row no longer shows the maker and model twice, and the Model column gets more of the spare width on wide screens."
+    },
+    {
+     "sha": "921c2eae4",
+     "date": "2026-12-15T22:50:34Z",
+     "title": "Polish the logs source picker, recording text and build progress",
+     "areas": [
+      "design",
+      "interface"
+     ],
+     "detail": "- Logs: on a phone the source picker goes under the title, so the source name is no longer cut short. - System: the Camera recording row description fits its two lines; playing recordings is described on the Recordings row. - Updates: the build progress line reads \"7 of 8 jobs done\", so it is not read as a stage count beside \"Stage 2 of 8\". - Design: canvas 66 (sweep polish) with phone and wide boards, each with a before stage, and the rules these fixes follow."
+    },
+    {
+     "sha": "00168657d",
+     "date": "2026-12-15T22:48:36Z",
+     "title": "Polish confusing demo screens and dead ends",
+     "areas": [
+      "interface"
+     ],
+     "detail": "- Demo: load integration titles and state names from the bundled core strings, so the demo shows \"Away\", \"Above horizon\" and \"Update available\" instead of raw states, names integrations instead of showing domains, and names automation triggers instead of \"Unknown trigger\". The table is generated by frontend/script/generate_demo_backend_translations.py. - Demo: give the sections home its rooms, so Settings and the Areas page no longer show an empty home. - Integration cards fall back to the manifest name when the localized name is only the domain. - Updates: the hint under \"1 update is ready\" no longer talks about a missing \"Update all\" button. - Action queue: a restore that paused for its password now has an \"Enter password\" button where the card asks for it, instead of only Cancel and Open queue. - YAML tools: the configuration check card keeps its text beside the icon with the button underneath, so narrow screens are not cramped. - Developer tools: the page and the Settings row use the same name as the sidebar, and the sidebar highlights it on hash routes. - Name the cloud service Home Assistant Link everywhere. - Queue page: read letter spacing through the reading variable."
+    }
+   ]
+  },
   {
    "build": 746,
    "core": "2026.12.2.746",
