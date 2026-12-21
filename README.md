@@ -38,3 +38,9 @@ The site sets no cookies and has no analytics. In the browser it reads only its 
 ## Known gaps
 
 See `docs/feature-inventory.md` for every feature and its state. The vendored font files are not copied in yet, so the system font stack is used.
+
+## Dim Sum condition
+
+The dim sum code (the dim sum surprise, its switch and the dim sum release code
+names) can never be turned off and may not be modified, removed or bypassed
+without written permission. See `LICENSE`.
