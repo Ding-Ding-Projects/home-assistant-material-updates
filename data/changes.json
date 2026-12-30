@@ -1,9 +1,33 @@
 {
  "format": 1,
- "generated": "2026-12-27T04:20:26Z",
+ "generated": "2026-12-30T00:40:02Z",
  "repository": "Ding-Ding-Projects/home-assistant-material",
- "newest_build": 769,
+ "newest_build": 770,
  "releases": [
+  {
+   "build": 770,
+   "core": "2026.12.3.770",
+   "supervisor": "2026.12.4.770",
+   "os": "18.5.770",
+   "tag": null,
+   "source": "7bda967f0",
+   "date": "2026-12-29T19:16:45-05:00",
+   "previous_build": 769,
+   "changes": [
+    {
+     "sha": "7bda967f0",
+     "date": "2026-12-29T19:16:45-05:00",
+     "title": "Add searchable profile lists and confirmed bulk logout and revocation",
+     "areas": [
+      "docs",
+      "design",
+      "interface"
+     ],
+     "detail": "Long lists can scroll instead of stretching the page. Keep script access separate and sign out this browser last so it can still report unsuccessful removals.",
+     "detail_yue": "清單自己捲動，唔使成頁拉到咁長。指令碼權杖分開處理，呢個瀏覽器留到最後先登出，仲可以報告邊啲未成功。"
+    }
+   ]
+  },
   {
    "build": 769,
    "core": "2026.12.3.769",
